@@ -20,6 +20,16 @@
   });
   /* les données viennent du stockage local, d'un fichier importé ou d'une sauvegarde : on n'accepte que des types et des valeurs attendus
      (ce qui s'affiche sans échappement, comme les compteurs, doit être un nombre) */
+  /* teintes proposées (fond de l'appli, barres, cartes) ; « blue » = le bleu d'origine */
+  const PALETTES = { blue: ['Bleu', '#2b5aae'], night: ['Violet nuit', '#2f2650'], leather: ['Cuir', '#4a2f22'], slate: ['Ardoise', '#2c3440'], bronze: ['Bronze', '#4a3a1c'], coal: ['Charbon', '#1c1c21'] };
+  // une couleur trop claire rendrait le texte illisible la nuit : on l'assombrit
+  function darkBase(hex) {
+    const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    if (lum <= 0.32) return hex;
+    const f = 0.32 / lum, c = (v) => Math.round(v * f).toString(16).padStart(2, '0');
+    return '#' + c(r) + c(g) + c(b);
+  }
   const int = (v, a, b, d) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : d; };
   const oneOf = (v, list, d) => (list.includes(v) ? v : d);
   function sanitize(out) {
@@ -27,6 +37,8 @@
     st.theme = oneOf(st.theme, ['auto', 'light', 'dark'], 'auto');
     st.style = oneOf(st.style, ['new', 'old'], 'new');
     st.lang = oneOf(st.lang, ['fr', 'both', 'cs'], 'both');
+    st.palette = oneOf(st.palette, Object.keys(PALETTES).concat('custom'), 'blue');
+    if (!/^#[0-9a-f]{6}$/i.test(String(st.custom || ''))) st.custom = '#3a2f55';
     if (typeof st.ui !== 'undefined' && !/^[a-z]{2}$/.test(String(st.ui))) st.ui = 'fr';
     if (out.jesus && typeof out.jesus === 'object') {
       out.jesus.rope = oneOf(Number(out.jesus.rope), [33, 50, 100], 33);
@@ -68,11 +80,14 @@
     r.setAttribute('data-reading', S.settings.reading ? '1' : '0');
     r.setAttribute('data-font', S.settings.font ? 'legible' : 'normal');
     r.setAttribute('data-contrast', S.settings.contrast ? '1' : '0');
+    const pal = S.settings.palette || 'blue';
+    if (pal === 'blue') { r.removeAttribute('data-palette'); r.style.removeProperty('--base'); }
+    else { r.setAttribute('data-palette', pal); r.style.setProperty('--base', darkBase(pal === 'custom' ? S.settings.custom : PALETTES[pal][1])); }
     r.style.setProperty('--fs', S.settings.fs);
     const lb = $('#langBadge');
     if (lb) { const uc = (S.settings.ui || 'fr').toUpperCase(); lb.textContent = { both: uc + ' · СЛ', fr: uc, cs: 'СЛ' }[S.settings.lang]; }
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', effectiveTheme() === 'dark' ? '#2b5aae' : '#e4edfa');
+    if (meta) meta.setAttribute('content', getComputedStyle(r).getPropertyValue('--bg').trim() || '#2b5aae');
   }
   function effectiveTheme() {
     if (S.settings.theme !== 'auto') return S.settings.theme;
@@ -360,6 +375,7 @@
     'note-del': (el) => { delete S.notes[el.dataset.key]; save(); closeSheet(); toast('Note effacée'); render(); },
     'cycle-lang': () => { const o = ['both', 'fr', 'cs']; S.settings.lang = o[(o.indexOf(S.settings.lang) + 1) % 3]; save(); applySettings(); toast({ both: 'Français + slavon', fr: 'Français seulement', cs: 'Slavon seulement' }[S.settings.lang]); },
     'toggle-theme': () => { S.settings.theme = effectiveTheme() === 'dark' ? 'light' : 'dark'; save(); applySettings(); const sw = $('[data-theme-seg]'); if (sw) render(); },
+    'set-palette': (el) => { S.settings.palette = el.dataset.v; save(); applySettings(); render(); },
     'set-theme': (el) => { S.settings.theme = el.dataset.v; save(); applySettings(); render(); },
     'set-style': (el) => { S.settings.style = el.dataset.v; save(); render(); },
     'set-lang': (el) => { S.settings.lang = el.dataset.v; save(); applySettings(); render(); },
@@ -377,5 +393,5 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet().hidden) closeSheet(); });
   document.addEventListener('click', (e) => { if (e.target.id === 'sheetBack') closeSheet(); });
 
-  O.core = { S, save, esc, ic, $, $$, clamp, route, go, render, applySettings, effectiveTheme, markVisit, streak, openSheet, closeSheet, toast, speak, safeJSON, sanitize, modernize, buildNav, isFav, toggleFav, noteSheet, act, U };
+  O.core = { S, save, esc, ic, $, $$, clamp, route, go, render, applySettings, effectiveTheme, markVisit, streak, openSheet, closeSheet, toast, speak, safeJSON, sanitize, PALETTES, darkBase, modernize, buildNav, isFav, toggleFav, noteSheet, act, U };
 })();

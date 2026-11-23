@@ -1112,3 +1112,38 @@ html[data-reading="1"] .main { max-width: 760px; }
 /* élément trouvé par la recherche */
 .found { animation: foundFlash 2.2s ease-out; }
 @keyframes foundFlash { 0%, 35% { box-shadow: 0 0 0 3px var(--gold2), 0 0 24px rgba(240, 205, 122, .55); } 100% { box-shadow: none; } }
+
+/* ===== Couleurs au choix : une teinte de base (--base), le reste en découle ===== */
+:root[data-palette] {
+  --bg: color-mix(in srgb, var(--base) 9%, #f2efe8); --bg2: color-mix(in srgb, var(--base) 16%, #e9e5dc); --veil: var(--bg);
+  --lea: color-mix(in srgb, var(--base) 88%, #000); --lea2: color-mix(in srgb, var(--base) 78%, #fff); --lea3: color-mix(in srgb, var(--base) 70%, #000);
+  --line: color-mix(in srgb, var(--base) 18%, transparent);
+}
+@media (prefers-color-scheme: dark) { :root[data-palette]:not([data-theme="light"]) {
+  --bg: var(--base); --bg2: color-mix(in srgb, var(--base) 72%, #000); --surface: color-mix(in srgb, var(--base) 80%, #000); --surface2: color-mix(in srgb, var(--base) 86%, #fff);
+  --veil: var(--base); --line: rgba(240, 205, 122, .2);
+  --lea: color-mix(in srgb, var(--base) 62%, #000); --lea2: color-mix(in srgb, var(--base) 74%, #000); --lea3: color-mix(in srgb, var(--base) 48%, #000);
+} }
+:root[data-palette][data-theme="dark"] {
+  --bg: var(--base); --bg2: color-mix(in srgb, var(--base) 72%, #000); --surface: color-mix(in srgb, var(--base) 80%, #000); --surface2: color-mix(in srgb, var(--base) 86%, #fff);
+  --veil: var(--base); --line: rgba(240, 205, 122, .2);
+  --lea: color-mix(in srgb, var(--base) 62%, #000); --lea2: color-mix(in srgb, var(--base) 74%, #000); --lea3: color-mix(in srgb, var(--base) 48%, #000);
+}
+.pal-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.pal { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .7rem .35rem .4rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface2); color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }
+.pal i { width: 1.4rem; height: 1.4rem; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); }
+.pal.on { border-color: var(--gold2); box-shadow: 0 0 0 2px var(--gold2); }
+.pal input[type="color"] { width: 1.6rem; height: 1.6rem; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.set .set-row.col { flex-direction: column; align-items: stretch; gap: .2rem; } .set .set-row.col > div:first-child { flex: none; }
+
+/* ===== Plus lisible, plus clair ===== */
+/* un seul aplat pour tout le fond : la barre du haut, le menu de côté et la page ont exactement la même couleur */
+body { background-image: none; }
+.topbar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (min-width: 1000px) { .side { background: var(--bg); } }
+/* textes secondaires plus contrastés, lignes un peu plus aérées */
+:root { --ink3: #5a6784; }
+body { line-height: 1.62; }
+.card p, .apo-body p, .life p { max-width: 68ch; }
+.muted.small, .muted.xs { color: var(--ink2); }
+:root[data-palette] #splash { background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--base) 75%, #fff) 0%, var(--base) 45%, color-mix(in srgb, var(--base) 55%, #000) 100%); }

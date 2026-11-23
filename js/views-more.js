@@ -84,6 +84,9 @@
         <div class="set-row"><div><b>Langue d’affichage</b><span class="muted small">Dans les textes parallèles.</span></div>${U.seg([['fr', 'Français'], ['both', 'FR + СЛ'], ['cs', 'Слав.']], st.lang, 'set-lang')}</div>
         <div class="set-row"><div><b>Taille du texte</b><span class="muted small" id="fsv">${Math.round(st.fs * 100)} %</span></div><input type="range" id="fs" min="0.85" max="1.4" step="0.05" value="${st.fs}" aria-label="Taille du texte"></div>
         <div class="set-row"><div><b>Mode lecture</b><span class="muted small">Texte plus grand et plus aéré pour lire les passages et les prières.</span></div><button class="switch ${st.reading ? 'on' : ''}" data-act="toggle-reading" role="switch" aria-checked="${!!st.reading}"><i></i></button></div>
+        <div class="set-row col"><div><b>Couleurs de l’appli</b><span class="muted small">Le fond, les barres et les cartes prennent cette teinte. « Ma couleur » : choisis-la toi-même (une couleur trop claire est assombrie pour que le texte reste lisible).</span></div>
+          <div class="pal-row">${Object.entries(K.PALETTES).map(([k, [l, c]]) => `<button class="pal ${(st.palette || 'blue') === k ? 'on' : ''}" data-act="set-palette" data-v="${k}" aria-pressed="${(st.palette || 'blue') === k}"><i style="background:${c}"></i><span>${esc(l)}</span></button>`).join('')}
+            <label class="pal ${st.palette === 'custom' ? 'on' : ''}"><input type="color" id="palCustom" value="${esc(st.custom || '#3a2f55')}" aria-label="Ma couleur"><span>Ma couleur</span></label></div></div>
         <div class="set-row"><div><b>Style pixel art</b><span class="muted small">Petits dessins en pixels : coin des icônes avec lampada, cierges du quiz, corde de prière, et le Christ en fond, très pâle.</span></div><button class="switch ${st.pixel !== false ? 'on' : ''}" data-act="toggle-pixel" role="switch" aria-checked="${st.pixel !== false}"></button></div>
         <div class="set-row"><div><b>Police très lisible</b><span class="muted small">Lettres plus ouvertes et plus espacées (Atkinson Hyperlegible), conçues pour la lisibilité. Utile en cas de dyslexie ou de vue fatiguée.</span></div><button class="switch ${st.font ? 'on' : ''}" data-act="toggle-font" role="switch" aria-checked="${!!st.font}"></button></div>
         <div class="set-row"><div><b>Contraste renforcé</b><span class="muted small">Textes plus foncés ou plus clairs, bordures plus nettes.</span></div><button class="switch ${st.contrast ? 'on' : ''}" data-act="toggle-contrast" role="switch" aria-checked="${!!st.contrast}"></button></div>
@@ -105,6 +108,8 @@
     </section>`;
     const after = (root) => {
       root.querySelector('#fs').addEventListener('input', (e) => { S.settings.fs = +e.target.value; K.save(); K.applySettings(); root.querySelector('#fsv').textContent = Math.round(S.settings.fs * 100) + ' %'; });
+      const pc = root.querySelector('#palCustom');
+      if (pc) pc.addEventListener('input', () => { S.settings.custom = pc.value; S.settings.palette = 'custom'; K.save(); K.applySettings(); pc.closest('.pal-row').querySelectorAll('.pal').forEach((x) => x.classList.toggle('on', x.contains(pc))); });
       root.querySelector('#imp').addEventListener('change', (e) => {
         const f = e.target.files[0]; if (!f) return;
         const rd = new FileReader();
