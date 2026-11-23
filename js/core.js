@@ -18,6 +18,32 @@
     settings: { theme: 'auto', style: 'new', lang: 'both', fs: 1, translit: true },
     fav: [], notes: {}, cards: {}, done: {}, visits: [], quiz: {}
   });
+  /* les données viennent du stockage local, d'un fichier importé ou d'une sauvegarde : on n'accepte que des types et des valeurs attendus
+     (ce qui s'affiche sans échappement, comme les compteurs, doit être un nombre) */
+  const int = (v, a, b, d) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : d; };
+  const oneOf = (v, list, d) => (list.includes(v) ? v : d);
+  function sanitize(out) {
+    const st = out.settings || (out.settings = {});
+    st.theme = oneOf(st.theme, ['auto', 'light', 'dark'], 'auto');
+    st.style = oneOf(st.style, ['new', 'old'], 'new');
+    st.lang = oneOf(st.lang, ['fr', 'both', 'cs'], 'both');
+    if (typeof st.ui !== 'undefined' && !/^[a-z]{2}$/.test(String(st.ui))) st.ui = 'fr';
+    if (out.jesus && typeof out.jesus === 'object') {
+      out.jesus.rope = oneOf(Number(out.jesus.rope), [33, 50, 100], 33);
+      out.jesus.cur = int(out.jesus.cur, 0, out.jesus.rope, 0);
+    }
+    if (out.psalter && typeof out.psalter === 'object' && 'k' in out.psalter) out.psalter.k = int(out.psalter.k, 1, 20, 1);
+    if (out.quiz && typeof out.quiz === 'object') {
+      Object.keys(out.quiz).forEach((t) => {
+        const q = out.quiz[t];
+        if (!q || typeof q !== 'object' || Array.isArray(q)) { delete out.quiz[t]; return; }
+        ['best', 'plays', 'streak', 'score'].forEach((f) => { if (f in q) q[f] = int(q[f], 0, 1e6, 0); });
+        if ('last' in q && !/^\d{4}-\d{2}-\d{2}$/.test(String(q.last))) delete q.last;
+      });
+    }
+    if (Array.isArray(out.ask)) out.ask = out.ask.filter((m) => m && typeof m.content === 'string' && (m.role === 'user' || m.role === 'assistant')).slice(-40);
+    return out;
+  }
   function load() {
     const d = defaults();
     try {
@@ -29,7 +55,7 @@
       ['notes', 'cards', 'done', 'quiz', 'qstat', 'jesus', 'psalter', 'learn', 'liturgy', 'chants', 'ambient', 'sync', 'push'].forEach((k) => { if (k in out && (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k]))) { if (defaults()[k]) out[k] = defaults()[k]; else delete out[k]; } });
       if (!Array.isArray((out.chants || {}).lists) && out.chants) delete out.chants;
       if (typeof out.settings.fs !== 'number' || !(out.settings.fs >= 0.7 && out.settings.fs <= 2)) out.settings.fs = 1;
-      return out;
+      return sanitize(out);
     } catch (e) { return d; }
   }
   const S = load();
@@ -351,5 +377,5 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet().hidden) closeSheet(); });
   document.addEventListener('click', (e) => { if (e.target.id === 'sheetBack') closeSheet(); });
 
-  O.core = { S, save, esc, ic, $, $$, clamp, route, go, render, applySettings, effectiveTheme, markVisit, streak, openSheet, closeSheet, toast, speak, safeJSON, modernize, buildNav, isFav, toggleFav, noteSheet, act, U };
+  O.core = { S, save, esc, ic, $, $$, clamp, route, go, render, applySettings, effectiveTheme, markVisit, streak, openSheet, closeSheet, toast, speak, safeJSON, sanitize, modernize, buildNav, isFav, toggleFav, noteSheet, act, U };
 })();

@@ -96,7 +96,7 @@
     let plain; try { plain = await open(code, r.data); } catch (e) { throw new Error('Impossible de lire la sauvegarde (mauvais code ?).'); }
     const remote = K.safeJSON(plain);
     if (!remote || typeof remote !== 'object') throw new Error('Sauvegarde invalide.');
-    merge(remote); K.save();
+    merge(remote); K.sanitize(S); K.save();
     return r.t;
   }
 
