@@ -9,9 +9,13 @@
   const ok = () => !!CFG.server;
   const url = (p) => CFG.server.replace(/\/$/, '') + p;
   const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
+  // tirage sans biais : on écarte les octets au-delà du plus grand multiple de 31 (sinon certaines lettres sortiraient plus souvent)
   function newCode() {
-    const r = crypto.getRandomValues(new Uint8Array(16));
-    const s = Array.from(r, (b) => ALPHA[b % ALPHA.length]).join('');
+    const lim = 256 - (256 % ALPHA.length);
+    let s = '';
+    while (s.length < 16) {
+      for (const b of crypto.getRandomValues(new Uint8Array(32))) { if (b < lim && s.length < 16) s += ALPHA[b % ALPHA.length]; }
+    }
     return s.match(/.{4}/g).join('-');
   }
   const normCode = (c) => String(c || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').match(/.{1,4}/g);

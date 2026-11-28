@@ -127,21 +127,39 @@ async function handleSync(env, b) {
   return reply(env, 204);
 }
 
-const CODE_RE = /^[A-Za-z0-9-]{16,64}$/; // 64 = jeton dérivé du code (sauvegarde chiffrée), 16-48 = ancien format
+const CODE_RE = /^[A-Za-z0-9-]{16,64}$/; // 64 = jeton dérivé du code (sauvegarde chiffrée), 16-48 = ancien format (lecture seule)
+const TOKEN_RE = /^[0-9a-f]{64}$/; // seul format accepté pour écrire : jeton PBKDF2 de l'appli
+const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
+/* Une sauvegarde écrite doit être l'enveloppe chiffrée de l'appli ({v:2, iv, ct}) : le serveur ne garde jamais de texte
+   en clair, et personne ne peut se servir du stockage comme d'un disque gratuit pour autre chose. */
+function sealedOk(s) {
+  let j; try { j = JSON.parse(s); } catch (e) { return false; }
+  return !!j && typeof j === 'object' && j.v === 2 && Object.keys(j).length === 3
+    && typeof j.iv === 'string' && j.iv.length === 16 && B64.test(j.iv)
+    && typeof j.ct === 'string' && j.ct.length >= 24 && B64.test(j.ct);
+}
+// Compteur par IP et par jour, gardé en mémoire (sans écriture KV, dont le quota gratuit sert aussi aux plafonds de l'assistant)
+async function overDaily(req, bucket, max) {
+  const day = new Date().toISOString().slice(0, 10), ip = req.headers.get('CF-Connecting-IP') || 'inconnu';
+  const m = (globalThis.__blagDaily = globalThis.__blagDaily || new Map());
+  if (m.size > 20000) m.clear(); // borne la mémoire de l'isolat
+  const k = bucket + ':' + (await sha(ip, 12)) + ':' + day, used = m.get(k) || 0;
+  m.set(k, used + 1);
+  return used >= max;
+}
 async function handleBackup(req, env, path, b) {
   if (typeof b.code !== 'string' || !CODE_RE.test(b.code)) return reply(env, 400);
-  const day = new Date().toISOString().slice(0, 10), ip = req.headers.get('CF-Connecting-IP') || 'inconnu';
-  const qKey = 'bq:' + (await sha(ip, 12)) + ':' + day, used = (globalThis.__blagBk = globalThis.__blagBk || new Map()).get(qKey) || 0;
-  globalThis.__blagBk.set(qKey, used + 1);
-  if (used >= 40) return json(env, 429, { error: 'limit', message: 'Trop de demandes aujourd’hui.' });
+  if (await overDaily(req, 'bq', 40)) return json(env, 429, { error: 'limit', message: 'Trop de demandes aujourd’hui.' });
   const key = 'b:' + (await sha(b.code));
   if (path === '/backup/get') {
     const v = await env.SUBS.get(key);
     if (!v) return json(env, 404, { error: 'not_found', message: 'Aucune sauvegarde pour ce code.' });
-    return json(env, 200, JSON.parse(v));
+    let o; try { o = JSON.parse(v); } catch (e) { return json(env, 404, { error: 'not_found', message: 'Aucune sauvegarde pour ce code.' }); }
+    return json(env, 200, { data: o.data, t: o.t });
   }
+  if (!TOKEN_RE.test(b.code)) return reply(env, 400); // plus de nouvelles sauvegardes à l'ancien format (non chiffré)
   if (typeof b.data !== 'string' || b.data.length > 400000) return json(env, 413, { error: 'too_big', message: 'Sauvegarde trop volumineuse.' });
-  try { JSON.parse(b.data); } catch (e) { return reply(env, 400); }
+  if (!sealedOk(b.data)) return reply(env, 400);
   const okw = await safePut(env, key, JSON.stringify({ data: b.data, t: new Date().toISOString() }), { expirationTtl: 60 * 60 * 24 * 365 });
   return okw ? json(env, 200, { ok: true }) : json(env, 503, { error: 'busy', message: 'Sauvegarde momentanément impossible, réessaie plus tard.' });
 }
@@ -162,11 +180,16 @@ async function handle(req, env) {
   if (path === '/translate') return handleTranslate(req, env, b, cors(env));
   if (path === '/backup/put' || path === '/backup/get') return handleBackup(req, env, path, b);
   if (path === '/unsubscribe') {
-    if (typeof b.endpoint !== 'string') return reply(env, 400);
+    if (typeof b.endpoint !== 'string' || b.endpoint.length > 1000 || !PUSH_HOST.test(b.endpoint)) return reply(env, 400);
     await env.SUBS.delete(await keyId(b.endpoint));
     return reply(env, 204);
   }
-  if (path === '/sync') return handleSync(env, b);
+  if (path === '/sync') {
+    // chaque appel peut écrire dans KV : on borne par IP pour qu'un robot n'épuise pas le quota d'écriture du jour
+    // (ce qui couperait aussi l'assistant et la traduction, dont les plafonds sont enregistrés dans KV)
+    if (await overDaily(req, 'sq', 60)) return json(env, 429, { error: 'limit', message: 'Trop de demandes aujourd’hui.' });
+    return handleSync(env, b);
+  }
   return reply(env, 404);
 }
 

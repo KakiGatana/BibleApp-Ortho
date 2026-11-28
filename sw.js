@@ -1,5 +1,5 @@
 /* Service worker : fonctionnement hors ligne (réseau d'abord, cache en secours) + notifications */
-const VERSION = 'blagovest-v91';
+const VERSION = 'blagovest-v92';
 const DATA_CACHE = 'blagovest-data'; // écrit par js/notifications.js, à ne jamais purger
 const BIBLE_CACHE = 'blagovest-bible-1'; // textes bibliques (bible/*.json) : gardés d'une version à l'autre. Si un texte est corrigé un jour, passer à « -2 » : l'ancien cache sera supprimé.
 const ASK_CACHE = 'blagovest-ask'; // réponses de l'assistant arrivées pendant que l'appli était fermée (nettoyées après usage)
@@ -17,7 +17,9 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => Promise.all(CORE.map((u) => c.add(new Request(u, { cache: 'reload' }))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && k !== DATA_CACHE && k !== ICON_CACHE && k !== BIBLE_CACHE && k !== ASK_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  // Seuls les caches « blagovest-* » sont concernés : sur GitHub Pages, toutes les applis d'un même compte
+  // partagent l'origine (et donc le stockage des caches) ; on ne doit jamais effacer ceux des autres applis.
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('blagovest-') && k !== VERSION && k !== DATA_CACHE && k !== ICON_CACHE && k !== BIBLE_CACHE && k !== ASK_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;

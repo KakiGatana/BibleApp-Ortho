@@ -75,11 +75,17 @@ r = await call(env, '/inconnu', {}); ok('route inconnue -> 404', r.s === 404, St
 // 6. sauvegarde
 env = makeEnv(false);
 const code = 'ABCD-1234-EFGH-5678-IJKL';
-r = await call(env, '/backup/put', { code, data: JSON.stringify({ fav: ['a'] }) }); ok('backup put -> 200', r.s === 200, JSON.stringify(r.j));
-r = await call(env, '/backup/get', { code }); ok('backup get -> données', r.s === 200 && JSON.parse(r.j.data).fav[0] === 'a');
+const tok = 'ab'.repeat(32), sealed = JSON.stringify({ v: 2, iv: 'AAAAAAAAAAAAAAAA', ct: 'Q2hpZmZyZQ'.padEnd(32, 'A') + '==' });
+r = await call(env, '/backup/put', { code: tok, data: sealed }); ok('backup put chiffré -> 200', r.s === 200, JSON.stringify(r.j));
+r = await call(env, '/backup/get', { code: tok }); ok('backup get -> données', r.s === 200 && r.j.data === sealed && typeof r.j.t === 'string');
+r = await call(env, '/backup/put', { code: tok, data: JSON.stringify({ fav: ['a'] }) }); ok('backup en clair refusé -> 400', r.s === 400, String(r.s));
+r = await call(env, '/backup/put', { code, data: sealed }); ok('backup ancien format en écriture refusé -> 400', r.s === 400, String(r.s));
+env._m.set('b:' + (await (async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join(''))(code)), JSON.stringify({ data: JSON.stringify({ fav: ['a'] }), t: 'x' }));
+r = await call(env, '/backup/get', { code }); ok('backup ancien format toujours lisible', r.s === 200 && JSON.parse(r.j.data).fav[0] === 'a');
 r = await call(env, '/backup/get', { code: 'ZZZZ-0000-ZZZZ-0000-ZZZZ' }); ok('backup inconnu -> 404', r.s === 404, String(r.s));
 r = await call(env, '/backup/put', { code: 'court', data: '{}' }); ok('backup code trop court -> 400', r.s === 400, String(r.s));
-r = await call(env, '/backup/put', { code, data: 'pas json' }); ok('backup données non JSON -> 400', r.s === 400, String(r.s));
+r = await call(env, '/backup/put', { code: tok, data: 'pas json' }); ok('backup données non JSON -> 400', r.s === 400, String(r.s));
+r = await call(env, '/unsubscribe', { endpoint: 'https://evil.example/x' }); ok('désabonnement adresse inconnue -> 400', r.s === 400, String(r.s));
 
 // 7. sync + tâche planifiée avec un abonnement abîmé
 env = makeEnv(false);
@@ -106,7 +112,7 @@ r = await call(env, '/ask', q, '7.7.7.7'); ok('limite de debit -> 429', r.s === 
 const h = (await worker.fetch(new Request('https://w.example/ask', { method: 'OPTIONS', headers: { Origin: 'https://x.example' } }), env)).headers;
 ok('en-tetes de securite', h.get('X-Content-Type-Options') === 'nosniff' && h.get('Cache-Control') === 'no-store' && h.get('Vary') === 'Origin');
 env = makeEnv(false);
-r = await call(env, '/backup/put', { code: 'a'.repeat(64), data: '{}' }); ok('backup avec jeton de 64 caracteres -> 200', r.s === 200, String(r.s));
+r = await call(env, '/backup/put', { code: 'a'.repeat(64), data: sealed }); ok('backup avec jeton de 64 caracteres -> 200', r.s === 200, String(r.s));
 
 console.log(res.join('\n'));
 console.log(res.filter((x) => x.startsWith('ECHEC')).length + ' échec(s) sur ' + res.length);
