@@ -16,7 +16,7 @@ TRANSLATE_MODEL = "claude-sonnet-5-5"
 TR_PER_IP = "2000"
 TR_MONTHLY_CAP = "6000"
 # Adresse de ton site (sans chemin), pour restreindre le CORS. Ex. "https://moncompte.github.io"
-ALLOWED_ORIGIN = "https://kakigatana.github.io"
+ALLOWED_ORIGIN = "https://blagovest.ilann-jakubas.workers.dev, https://kakigatana.github.io"
 # Contact exigé par le protocole VAPID
 VAPID_SUBJECT = "mailto:contact@example.com"
 

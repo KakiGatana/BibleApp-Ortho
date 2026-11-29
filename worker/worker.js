@@ -81,14 +81,22 @@ const isHour = (n) => Number.isInteger(n) && n >= 0 && n <= 23;
 const isIso = (s) => s === '' || (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s));
 
 /* ---------- HTTP ---------- */
+// ALLOWED_ORIGIN peut lister plusieurs adresses séparées par des virgules (le temps d'un déménagement du site)
+const origins = (env) => String(env.ALLOWED_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean);
 const cors = (env) => ({
-  'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400',
+  'Access-Control-Allow-Origin': origins(env)[0] || '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400',
   Vary: 'Origin', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'
 });
 
 /* Sécurité : les appels viennent du site (en-tête Origin), pas d'un script anonyme. Ce n'est pas une authentification
    (un attaquant peut écrire cet en-tête hors navigateur), mais cela écarte les robots les plus simples. */
-const originOk = (req, env) => { const o = env.ALLOWED_ORIGIN; return !o || o === '*' || req.headers.get('Origin') === o; };
+const originOk = (req, env) => { const l = origins(env); return !l.length || l.includes('*') || l.includes(req.headers.get('Origin')); };
+// Le navigateur exige l'adresse exacte de l'appelant dans Access-Control-Allow-Origin : on la renvoie si elle est autorisée.
+function withOrigin(req, env, res) {
+  const o = req.headers.get('Origin'), l = origins(env);
+  if (!o || l.length < 2 || !l.includes(o)) return res;
+  const r = new Response(res.body, res); r.headers.set('Access-Control-Allow-Origin', o); return r;
+}
 
 /* Services de notification connus : on refuse tout autre adresse (sinon le serveur enverrait des requêtes où l'on veut). */
 const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
@@ -240,6 +248,6 @@ async function tick(env) {
 }
 
 export default {
-  fetch: (req, env) => handle(req, env).catch((e) => { console.error('blagovest-push', e && e.stack || e); return reply(env, 500); }),
+  fetch: (req, env) => handle(req, env).catch((e) => { console.error('blagovest-push', e && e.stack || e); return reply(env, 500); }).then((res) => withOrigin(req, env, res)),
   scheduled: (_e, env, ctx) => ctx.waitUntil(tick(env))
 };

@@ -35,5 +35,16 @@
     document.getElementById('updGo').addEventListener('click', () => location.reload());
     document.getElementById('updX').addEventListener('click', () => bar.remove());
   }
+  // déménagement : sur l'ancienne adresse, on explique comment emporter ses données vers la nouvelle
+  const NEW_SITE = 'https://blagovest.ilann-jakubas.workers.dev/';
+  if (location.hostname === 'kakigatana.github.io' && !sessionStorage.getItem('moveX')) {
+    const bar = document.createElement('div');
+    bar.className = 'update-bar move-bar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span>Blagovest change d’adresse. Pour garder tes favoris et notes : Réglages → Mes appareils → crée ton code, puis entre-le sur la nouvelle adresse.</span>'
+      + '<a class="btn small" href="#/settings">Réglages</a><a class="btn small" href="' + NEW_SITE + '" rel="noopener">Nouvelle adresse</a>'
+      + '<button class="icon-btn" aria-label="Plus tard">✕</button>';
+    document.body.appendChild(bar);
+    bar.querySelector('.icon-btn').addEventListener('click', () => { sessionStorage.setItem('moveX', '1'); bar.remove(); });
+  }
   if (window.speechSynthesis) speechSynthesis.getVoices();
 })();

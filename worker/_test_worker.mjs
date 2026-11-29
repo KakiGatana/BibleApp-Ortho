@@ -114,5 +114,14 @@ ok('en-tetes de securite', h.get('X-Content-Type-Options') === 'nosniff' && h.ge
 env = makeEnv(false);
 r = await call(env, '/backup/put', { code: 'a'.repeat(64), data: sealed }); ok('backup avec jeton de 64 caracteres -> 200', r.s === 200, String(r.s));
 
+// 9. plusieurs adresses autorisées (déménagement du site)
+env = makeEnv(false); env.ALLOWED_ORIGIN = 'https://x.example, https://neuf.example';
+for (const o of ['https://x.example', 'https://neuf.example']) {
+  const rr = await worker.fetch(new Request('https://w.example/ask', { method: 'OPTIONS', headers: { Origin: o } }), env);
+  ok('origine autorisee ' + o + ' renvoyee telle quelle', rr.status === 204 && rr.headers.get('Access-Control-Allow-Origin') === o, rr.headers.get('Access-Control-Allow-Origin'));
+}
+r = await call(env, '/backup/get', { code: 'b'.repeat(64) }, '8.8.8.8', { Origin: 'https://neuf.example' }); ok('nouvelle origine acceptee (404 attendu, pas 403)', r.s === 404, String(r.s));
+r = await call(env, '/backup/get', { code: 'b'.repeat(64) }, '8.8.8.8', { Origin: 'https://evil.example' }); ok('origine inconnue toujours refusee', r.s === 403, String(r.s));
+
 console.log(res.join('\n'));
 console.log(res.filter((x) => x.startsWith('ECHEC')).length + ' échec(s) sur ' + res.length);

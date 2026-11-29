@@ -2,7 +2,7 @@
 (function () {
   const O = window.ORTHO, K = O.core;
   const { ic, esc } = K;
-  const SITE = 'kakigatana.github.io/BibleApp-Ortho';
+  const SITE = 'blagovest.ilann-jakubas.workers.dev';
 
   O.shareBtn = (v) =>
     `<button class="btn small ghost" data-act="share-img" data-ref="${esc(v.ref)}" data-fr="${esc(v.fr)}" data-cs="${esc(v.cs || '')}">${ic('share')}<span>Partager en image</span></button>`;
