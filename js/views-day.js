@@ -37,7 +37,6 @@
   /* ---------- plan de lecture ---------- */
   const NT = [];
   O.NT_CHAPTERS.forEach(([ab, name, n]) => { for (let i = 1; i <= n; i++) NT.push([ab, name, i]); });
-  const hebPs = (n) => (n <= 8 ? n : n === 9 ? 9 : n <= 112 ? n + 1 : n === 113 ? 114 : n <= 115 ? 116 : n <= 145 ? n + 1 : n === 146 ? 147 : n);
   O.planFor = planFor;
   function planFor(date) {
     const i = (C.dayOfYear(date) - 1);
@@ -82,8 +81,6 @@
     const nomLine = style === 'old' ? `<span class="chip">${nomText(info.nominal.m, info.nominal.d)} · calendrier julien</span>` : '';
     const done = !!(S.done[C.isoKey(date)] || {}).verse;
     const plan = planFor(date);
-    const ntLink = aelfLink(plan.nt[0] + ' ' + plan.nt[2]);
-    const psLink = `https://www.aelf.org/bible/Ps/${hebPs(plan.ps)}`;
     const wordPool = O.VOCAB.filter((w) => w[4] !== 'Mots-outils');
     const word = wordPool[(C.dayOfYear(date) * 7) % wordPool.length];
     const prayer = O.PRAYERS[C.dayOfYear(date) % O.PRAYERS.length];
@@ -92,104 +89,89 @@
     const up = isToday ? upcoming(date, style) : [];
     const pas = C.pascha(date.getUTCFullYear());
     const toPascha = C.diff(pas, date);
-    const last7 = Array.from({ length: 7 }, (_, i) => C.addDays(C.today(), i - 6));
-    const vset = new Set(S.visits);
+
+    const nextPas = toPascha >= 0 ? pas : C.pascha(info.year + 1);
+    const toNextPas = C.diff(nextPas, date);
+    const st = isToday ? K.streak() : 0;
+    const pPlace = up.findIndex((u) => C.diff(u.d, nextPas) > 0);
+    const upRows = up.slice(0, 3).map((u) => `<li><span class="up-d">${esc(shortDate(u.d))}</span><a href="#/day/${C.isoKey(u.d)}">${esc(u.it.name)}</a><span class="up-in">${u.i} j</span></li>`);
+    if (isToday && toNextPas > 0 && !up.slice(0, 3).some((u) => u.it.kind === 'pascha')) {
+      const row = `<li class="up-pas"><span class="up-d">${esc(shortDate(nextPas))}</span><a href="#/day/${C.isoKey(nextPas)}">Pâques ${nextPas.getUTCFullYear()}</a><span class="up-in">${toNextPas} j</span></li>`;
+      if (pPlace >= 0 && pPlace < upRows.length) upRows.splice(pPlace, 0, row); else upRows.push(row);
+    }
+    const lrow = (href, icon, title, sub, cls) => `<a class="lrow ${cls || ''}" href="${href}"><span class="lrow-ic">${icon}</span><span class="lrow-t"><b>${title}</b><small>${sub}</small></span>${ic('right', 'ic lrow-go')}</a>`;
+    const shareTxt = `« ${v.fr} » — ${v.ref} (Blagovest)`;
 
     const html = `
     <section class="page day">
-      <div class="hero hero-${tone}" data-swipe>
-        <div class="hero-stars" aria-hidden="true"></div>
-        <svg class="hero-cross" aria-hidden="true"><use href="#i-logo"/></svg>
+      <header class="hero hero-${tone}" data-swipe>
         <div class="hero-nav">
-          <a class="icon-btn light" data-sw="prev" href="#/day/${C.isoKey(C.addDays(date, -1))}" aria-label="Jour précédent">${ic('left')}</a>
-          <div class="hero-date">${isToday ? '<b>Aujourd’hui</b> · ' : ''}${esc(C.longDate(date))}</div>
-          <a class="icon-btn light" data-sw="next" href="#/day/${C.isoKey(C.addDays(date, 1))}" aria-label="Jour suivant">${ic('right')}</a>
+          <a class="icon-btn" data-sw="prev" href="#/day/${C.isoKey(C.addDays(date, -1))}" aria-label="Jour précédent">${ic('left')}</a>
+          <div class="hero-date">${isToday ? '<b>Aujourd’hui</b> · ' : ''}${esc(C.longDate(date).replace(new RegExp(' ' + C.today().getUTCFullYear() + '$'), ''))}</div>
+          <a class="icon-btn" data-sw="next" href="#/day/${C.isoKey(C.addDays(date, 1))}" aria-label="Jour suivant">${ic('right')}</a>
         </div>
-        <div class="hero-body">
-          <div class="chips">
-            <span class="chip gold">${esc(info.season.name)}</span>${U.toneBadge(info.tone)}${nomLine}
-          </div>
-          <h1 class="hero-title">${esc(info.title || 'Jour de prière')}</h1>
-          ${topItems[0] && topItems[0].cs ? `<p class="hero-cs cs">${esc(topItems[0].cs)}</p>` : ''}
-          ${secondary.length ? `<p class="hero-sub">${secondary.slice(0, 3).map((s) => esc(s.name)).join(' · ')}</p>` : ''}
-          <div class="hero-foot">
-            ${f ? `<a class="btn small light" href="#/feast/${f.id}">Sens de la fête ${ic('right', 'ic xs')}</a>` : ''}
-            ${!isToday ? `<a class="btn small light ghost" href="#/today">Retour à aujourd’hui</a>` : ''}
-          </div>
+        <h1 class="hero-title">${esc(info.title || 'Jour de prière')}</h1>
+        ${topItems[0] && topItems[0].cs ? `<p class="hero-cs cs">${esc(topItems[0].cs)}</p>` : ''}
+        ${secondary.length ? `<p class="hero-sub">${secondary.slice(0, 3).map((s) => esc(s.name)).join(' · ')}</p>` : ''}
+        <div class="chips">
+          <span class="chip season">${esc(info.season.name)}</span>${U.toneBadge(info.tone)}${nomLine}${st > 1 ? `<span class="chip" title="Jours de suite">${ic('flame', 'ic xs')}${st} jours</span>` : ''}
         </div>
-      </div>
+        ${f || !isToday ? `<div class="hero-foot">
+          ${f ? `<a class="btn small ghost" href="#/feast/${f.id}">Sens de la fête ${ic('right', 'ic xs')}</a>` : ''}
+          ${!isToday ? `<a class="btn small ghost" href="#/today">Retour à aujourd’hui</a>` : ''}
+        </div>` : ''}
+      </header>
+
+      <article class="card verse-card">
+        <div class="card-k">Verset du jour</div>
+        <blockquote class="verse">
+          <p class="fr">${esc(v.fr)}</p>
+          ${v.cs ? `<p class="cs rubric" data-act="speak" data-text="${esc(v.cs)}">${esc(v.cs)}</p>` : ''}
+          <footer>${esc(v.ref)}</footer>
+        </blockquote>
+        ${v.med ? `<details class="meditation"><summary>Méditation</summary><p>${esc(v.med)}</p></details>` : ''}
+        <div class="verse-actions">
+          <div class="tools">
+            ${U.favBtn(v.id)}
+            ${v.cs ? `<button class="tool" data-act="speak" data-text="${esc(v.cs)}" aria-label="Écouter (voix russe approximative)" title="Écouter">${ic('speak')}</button>` : ''}
+            <button class="tool" data-act="share" data-text="${esc(shareTxt)}" aria-label="Partager" title="Partager">${ic('share')}</button>
+            ${O.shareBtn ? `<button class="tool" data-act="share-img" data-ref="${esc(v.ref)}" data-fr="${esc(v.fr)}" data-cs="${esc(v.cs || '')}" aria-label="Partager en image" title="Partager en image">${ic('image')}</button>` : ''}
+            <button class="tool ${S.notes[v.id] ? 'on' : ''}" data-act="note" data-key="${esc(v.id)}" data-label="${esc(v.ref)}" aria-label="Note" title="Note">${ic('note')}</button>
+            ${O.askBtn ? `<button class="tool" data-act="ask-about" data-title="${esc(v.ref)}" data-text="${esc((v.fr + ' — ' + (v.med || '')).slice(0, 1800))}" aria-label="Demander à l’assistant" title="Demander à l’assistant">${ic('chat')}</button>` : ''}
+          </div>
+          <button class="btn small ${done ? 'done' : 'ghost'}" data-act="done-verse" data-iso="${C.isoKey(date)}" aria-pressed="${done}">${ic('check', 'ic xs')} ${done ? 'Lu' : 'J’ai lu'}</button>
+        </div>
+        ${S.notes[v.id] ? `<div class="note-preview">${ic('note', 'ic xs')} ${esc(S.notes[v.id])}</div>` : ''}
+      </article>
 
       <div class="grid2">
-        <article class="card verse-card">
-          <div class="card-k">Verset du jour</div>
-          <blockquote class="verse">
-            <p class="fr">${esc(v.fr)}</p>
-            ${v.cs ? `<p class="cs rubric" data-act="speak" data-text="${esc(v.cs)}">${esc(v.cs)}</p>` : ''}
-            <footer>— ${esc(v.ref)}${v.cs ? '' : ' <span class="muted xs">· slavon à venir</span>'}</footer>
-          </blockquote>
-          <div class="meditation"><span class="med-k">Méditation</span><p>${esc(v.med)}</p></div>
-          <div class="verse-actions">
-            ${U.tools({ id: v.id, text: `${v.fr} — ${v.ref}${v.cs ? '\n' + v.cs : ''}`, cs: v.cs, share: `« ${v.fr} » — ${v.ref} (Blagovest)`, noteKey: v.id, noteLabel: v.ref })}
-            ${O.askBtn ? O.askBtn(v.ref, v.fr + ' — ' + (v.med || '')) : ''}${O.shareBtn ? O.shareBtn(v) : ''}
-            <button class="btn small ${done ? 'done' : ''}" data-act="done-verse" data-iso="${C.isoKey(date)}">${ic('check', 'ic xs')} ${done ? 'Lu' : 'Marquer comme lu'}</button>
-          </div>
-          ${S.notes[v.id] ? `<div class="note-preview">${ic('note', 'ic xs')} ${esc(S.notes[v.id])}</div>` : ''}
-        </article>
-
-        <article class="card card-teal">
+        <article class="card">
           <div class="card-k">Jeûne du jour</div>
           ${U.fastPanel(info.fast)}
         </article>
+
+        <article class="card">
+          <div class="card-k">${info.saints.length > 1 ? 'Saints du jour' : 'Saint du jour'}</div>
+          ${O.PIXEL ? O.PIXEL.dayIcons(info.items.map((i) => i.name).concat(info.saints.map((s) => s.name))) : ''}
+          <ul class="saint-list">${info.saints.map((s, ix) => `<li class="rank-${s.rank}">${O.iconThumb ? O.iconThumb('entry:' + info.nominal.md + ':' + ix, s.name) : ''}<div><b>${esc(s.name)}</b></div>${U.favBtn('s:' + info.nominal.md + ':' + s.name)}</li>`).join('') || '<li class="muted">Mémoire des saints du jour.</li>'}</ul>
+          ${info.life ? `<details class="life"><summary>Un peu d’histoire</summary><p>${info.life}</p><p class="muted xs">Résumés brefs d’après la tradition et l’histoire ; les récits légendaires sont signalés. Pour les détails, voir le synaxaire.</p></details>` : ''}
+        </article>
       </div>
 
-      <article class="card card-wine">
-        <div class="card-k">${info.saints.length > 1 ? 'Saints et mémoires du jour' : 'Saint du jour'}</div>
-        ${O.PIXEL ? O.PIXEL.dayIcons(info.items.map((i) => i.name).concat(info.saints.map((s) => s.name))) : ''}
-        ${info.items.length ? `<ul class="saint-list">${info.items.sort((a, b) => b.rank - a.rank).map((i) => `<li class="rank-${i.rank}"><span class="dot"></span><div><b>${esc(i.name)}</b>${i.cs ? `<div class="cs small">${esc(i.cs)}</div>` : ''}${i.feastId ? ` <a class="mini" href="#/feast/${i.feastId}">en savoir plus</a>` : ''}</div></li>`).join('')}</ul>` : ''}
-        <ul class="saint-list">${info.saints.map((s, ix) => `<li class="rank-${s.rank}"><span class="dot"></span><div><b>${esc(s.name)}</b></div>${O.iconThumb ? O.iconThumb('entry:' + info.nominal.md + ':' + ix, s.name) : ''}${U.favBtn('s:' + info.nominal.md + ':' + s.name)}</li>`).join('') || '<li class="muted">Mémoire des saints du jour.</li>'}</ul>
-        ${info.life ? `<div class="life"><span class="med-k">Un peu d’histoire</span><p>${info.life}</p><p class="muted xs">Résumés brefs d’après la tradition et l’histoire ; les récits légendaires sont signalés. Pour les détails, voir le synaxaire.</p></div>` : ''}
+      <article class="card list-card">
+        <div class="card-k">Lire et prier</div>
+        ${lrow(`#/read/nt/${plan.nt[0]}/${plan.nt[2]}`, ic('book'), `${esc(plan.nt[1])} ${plan.nt[2]}`, 'Lecture du jour · le Nouveau Testament en un an')}
+        ${lrow(`#/read/ps/${plan.ps}`, ic('book'), `Psaume ${plan.ps}`, 'Psaume du jour (Septante)')}
+        ${lrow(`#/prayer/${prayer.id}`, ic('pray'), esc(prayer.title), 'Prière du jour')}
+        ${lrow('#/slavonic/cards', '<span class="cs">' + esc(word[0].charAt(0)) + '</span>', `<span class="cs">${esc(word[0])}</span> · ${esc(word[2])}`, 'Mot slavon · ' + esc(word[1]))}
       </article>
 
       ${O.peresCard ? O.peresCard(date) : ''}
 
-      <div class="grid3">
-        <article class="card mini-card">
-          <div class="card-k">Lecture du jour</div>
-          <p class="read-line"><b>${esc(plan.nt[1])} ${plan.nt[2]}</b><br><span class="muted small">Nouveau Testament en un an (260 chapitres)</span></p>
-          <div class="row"><a class="btn small" href="#/read/nt/${plan.nt[0]}/${plan.nt[2]}">Lire ici</a>${ntLink ? `<a class="btn small ghost" href="${ntLink}" target="_blank" rel="noopener">AELF ${ic('ext', 'ic xs')}</a>` : ''}</div>
-          <p class="read-line"><b>Psaume ${plan.ps}</b> <span class="muted small">(LXX)</span></p>
-          <div class="row"><a class="btn small" href="#/read/ps/${plan.ps}">Lire ici</a>${O.READINGS.find((r) => r.id === 'ps' + plan.ps) ? `<a class="btn small ghost" href="#/passage/ps${plan.ps}">Texte ici</a>` : ''}</div>
-        </article>
-        <article class="card mini-card card-wine">
-          <div class="card-k">Mot slavon</div>
-          <div class="word-big cs" data-act="speak" data-text="${esc(word[0])}">${esc(word[0])}</div>
-          <div class="muted tr">${esc(word[1])}</div>
-          <div class="word-fr">${esc(word[2])}</div>
-          <a class="btn small ghost" href="#/slavonic/cards">Réviser le vocabulaire</a>
-        </article>
-        <article class="card mini-card card-violet">
-          <div class="card-k">Prière du jour</div>
-          <h3 class="prayer-t">${esc(prayer.title)}</h3>
-          <p class="cs small">${esc(prayer.titleCs)}</p>
-          <a class="btn small ghost" href="#/prayer/${prayer.id}">Prier</a>
-        </article>
-      </div>
-
-      ${isToday ? `<article class="card card-slate">
-        <div class="card-k">Ton chemin</div>
-        <div class="streak"><div class="flame">${ic('flame')}<b>${K.streak()}</b></div><div><div><b>jour${K.streak() > 1 ? 's' : ''} de suite</b></div><div class="muted small">Chaque visite compte. Reviens demain pour continuer.</div></div>
-        <div class="week">${last7.map((d) => `<span class="${vset.has(C.isoKey(d)) ? 'on' : ''}" title="${esc(C.longDate(d))}">${C.WD[d.getUTCDay()][0].toUpperCase()}</span>`).join('')}</div></div>
-      </article>` : ''}
-
-      <article class="card card-ochre">
-        <div class="card-k">Pâques ${info.year}</div>
-        <div class="paques-line"><b>${esc(C.longDate(pas))}</b> <span class="muted">${toPascha > 0 ? `dans ${toPascha} jour${toPascha > 1 ? 's' : ''}` : toPascha === 0 ? 'c’est aujourd’hui !' : `il y a ${-toPascha} jours`}</span></div>
-        <a class="mini" href="#/year/${info.year}">Voir toute l’année liturgique ${ic('right', 'ic xs')}</a>
-      </article>
-
-      ${up.length ? `<article class="card card-indigo">
-        <div class="card-k">Prochaines grandes fêtes</div>
-        <ul class="up-list">${up.map((u) => `<li><span class="up-d">${esc(shortDate(u.d))}</span><a href="#/day/${C.isoKey(u.d)}">${esc(u.it.name)}</a><span class="muted small">dans ${u.i} j</span></li>`).join('')}</ul>
+      ${upRows.length ? `<article class="card">
+        <div class="card-k">À venir</div>
+        <ul class="up-list">${upRows.join('')}</ul>
+        <a class="mini" href="#/year/${info.year}">Toute l’année liturgique ${ic('right', 'ic xs')}</a>
       </article>` : ''}
     </section>`;
     return { html, title: isToday ? 'Aujourd’hui' : C.longDate(date), nav: 'today' };

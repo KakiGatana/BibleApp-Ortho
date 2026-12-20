@@ -204,13 +204,13 @@
   O.welcome = () => {
     if (S.seen || (S.visits || []).length > 1) return;
     K.openSheet(`${O.i18n ? O.i18n.chips() : ''}<h2 class="sheet-title">Bienvenue dans Blagovest</h2>
-      <p class="muted">Благовѣстъ : la « bonne nouvelle », et le carillon qui appelle à la prière. Quelques repères pour commencer :</p>
+      <p class="muted">Благовѣстъ : la « bonne nouvelle », et le carillon qui appelle à la prière.</p>
       <ul class="welcome">
-        <li>${ic('home')}<div><b>Accueil</b><span>Le bouton doré au centre : la date liturgique, le verset du jour, les saints et le jeûne.</span></div></li>
-        <li>${ic('chat')}<div><b>Assistant IA</b><span>À gauche : pose tes questions de théologie et d’histoire de l’Église.</span></div></li>
-        <li>${ic('cal')}<div><b>Calendrier</b><span>Les fêtes, les jeûnes et les saints de chaque jour de l’année.</span></div></li>
-        <li>${ic('pray')}<div><b>Prier</b><span>La Prière de Jésus, les prières du matin et du soir, le psautier et la liturgie.</span></div></li>
-        <li>${ic('menu')}<div><b>Menu</b><span>Écritures, théologie, slavon, vie de l’Église, quiz et réglages.</span></div></li>
+        <li>${ic('home')}<div><b>Accueil</b><span>La fête, le verset, le jeûne et les saints du jour.</span></div></li>
+        <li>${ic('cal')}<div><b>Calendrier</b><span>Toute l’année liturgique.</span></div></li>
+        <li>${ic('pray')}<div><b>Prier</b><span>Prière de Jésus, prières du matin et du soir, psautier.</span></div></li>
+        <li>${ic('chat')}<div><b>Assistant</b><span>Tes questions de théologie et d’histoire de l’Église.</span></div></li>
+        <li>${ic('menu')}<div><b>Menu</b><span>Écritures, slavon, quiz, réglages et le reste.</span></div></li>
       </ul>
       <p class="center"><button class="btn" data-act="welcome-close">Commencer</button></p>`);
   };

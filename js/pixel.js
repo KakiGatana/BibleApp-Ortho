@@ -1,10 +1,9 @@
 /* Pixel art : petits dessins originaux (icônes, lampada, cierges, église, livre, croix), rendus en SVG net.
    Chaque sprite est une grille de caractères ; chaque caractère est une couleur de la palette ('.' = vide).
-   Les caractères 'f' et 'o' (flamme) sont regroupés pour être animés en CSS. Réglage : S.settings.pixel. */
+   Les caractères 'f' et 'o' (flamme) sont regroupés pour être animés en CSS. Réglage : S.settings.pixelArt (désactivé par défaut depuis la refonte sobre). */
 (function () {
   const O = window.ORTHO, K = O.core;
   const { S } = K;
-  if (S.settings.pixel === undefined) S.settings.pixel = true;
 
   const PAL = {
     g: '#a87a1e', G: '#d6a33a', Y: '#f2cf6a', R: '#b23a26', r: '#e0704f', H: '#5a3a22', S: '#e3b48e', s: '#c48d66', K: '#2a1d14',
@@ -364,7 +363,7 @@
     return `<svg class="px ${cls || ''}" viewBox="0 0 ${W} ${H}"${size} shape-rendering="crispEdges" ${a11y}>${base}${fl ? `<g class="px-fl">${fl}</g>` : ''}</svg>`;
   }
 
-  const on = () => S.settings.pixel !== false;
+  const on = () => S.settings.pixelArt === true;
 
   /* décor : un mur de plâtre et un sol en carreaux, en pixels, pour que les dessins ressortent */
   function tile(w, h, base, dots) {
@@ -445,5 +444,5 @@
   background();
 
   O.PIXEL = { svg, iconCorner, iconRow, dayIcons, candles, decorate, on };
-  K.act['toggle-pixel'] = () => { S.settings.pixel = !on(); K.save(); background(); K.render(); };
+  K.act['toggle-pixel'] = () => { S.settings.pixelArt = !on(); delete S.settings.pixel; K.save(); background(); K.render(); };
 })();

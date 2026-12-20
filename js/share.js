@@ -29,47 +29,41 @@
   }
 
   async function render({ ref, fr, cs }) {
-    const W = 1080, H = 1350, M = 100;
-    try { await Promise.all(['italic 60px "Cormorant Garamond"', '600 40px "Cinzel"', '50px "Ponomar Unicode TT"'].map((f) => document.fonts.load(f, 'Aа'))); } catch (e) { /* polices non disponibles : repli */ }
+    const W = 1080, H = 1350, M = 110;
+    const SERIF = '"EB Garamond", Georgia, serif', SANS = '"Inter", system-ui, sans-serif', CS = '"Ponomar Unicode TT", "EB Garamond", "Noto Serif", serif';
+    try { await Promise.all(['500 60px "EB Garamond"', '600 40px "Inter"', '50px "Ponomar Unicode TT"'].map((f) => document.fonts.load(f, 'Aа'))); } catch (e) { /* polices non disponibles : repli */ }
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, W * 0.4, H);
-    g.addColorStop(0, '#3b72c9'); g.addColorStop(0.55, '#2756a6'); g.addColorStop(1, '#1b3f84');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // étoiles discrètes
-    ctx.fillStyle = 'rgba(255,255,255,.55)';
-    [[130, 160], [320, 90], [520, 210], [760, 120], [940, 260], [90, 700], [980, 880], [210, 1180], [860, 1230], [600, 1100]].forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(x, y, i % 3 ? 2 : 3, 0, 7); ctx.fill(); });
-    // cadre doré
-    ctx.strokeStyle = 'rgba(240,205,122,.7)'; ctx.lineWidth = 3; ctx.strokeRect(46, 46, W - 92, H - 92);
-    ctx.strokeStyle = 'rgba(240,205,122,.3)'; ctx.lineWidth = 1.5; ctx.strokeRect(62, 62, W - 124, H - 124);
+    // fond papier uni, filet fin
+    ctx.fillStyle = '#f7f5f0'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(26,26,29,.12)'; ctx.lineWidth = 2; ctx.strokeRect(50, 50, W - 100, H - 100);
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     // en-tête
-    ctx.fillStyle = '#f0cd7a'; ctx.font = '600 38px "Cinzel", Georgia, serif';
-    ctx.fillText('BLAGOVEST', W / 2, 170);
-    ctx.font = '40px "Ponomar Unicode TT", "Noto Serif", serif'; ctx.fillText('Благовѣстъ', W / 2, 225);
-    ctx.fillRect(W / 2 - 60, 260, 120, 3);
+    ctx.fillStyle = '#2b5aae'; ctx.font = `700 34px ${SANS}`;
+    ctx.fillText('B L A G O V E S T', W / 2, 175);
+    ctx.fillStyle = '#9c3a1e'; ctx.font = `36px ${CS}`; ctx.fillText('Благовѣстъ', W / 2, 225);
 
     // blocs de texte : on mesure d'abord, puis on centre l'ensemble entre l'en-tête et le pied
-    const maxW = W - 2 * M - 40, hasCs = !!cs;
-    const frBox = fit(ctx, fr, (s) => `italic ${s}px "Cormorant Garamond", "EB Garamond", Georgia, serif`, maxW, hasCs ? 470 : 640, hasCs ? 70 : 80, 30, 1.32);
-    const csBox = hasCs ? fit(ctx, cs, (s) => `${s}px "Ponomar Unicode TT", "Noto Serif", serif`, maxW, 280, 50, 26, 1.4) : null;
-    const frH = frBox.lines.length * frBox.s * 1.32, csH = csBox ? csBox.lines.length * csBox.s * 1.4 : 0;
+    const maxW = W - 2 * M, hasCs = !!cs;
+    const frBox = fit(ctx, fr, (s) => `500 ${s}px ${SERIF}`, maxW, hasCs ? 470 : 640, hasCs ? 66 : 76, 30, 1.34);
+    const csBox = hasCs ? fit(ctx, cs, (s) => `${s}px ${CS}`, maxW, 280, 48, 26, 1.4) : null;
+    const frH = frBox.lines.length * frBox.s * 1.34, csH = csBox ? csBox.lines.length * csBox.s * 1.4 : 0;
     const total = frH + (csBox ? 60 + csH : 0) + 110; // + référence
-    let y = 300 + Math.max(0, (H - 300 - 190 - total) / 2);
-    ctx.fillStyle = '#fbf3dc'; ctx.font = `italic ${frBox.s}px "Cormorant Garamond", "EB Garamond", Georgia, serif`;
-    frBox.lines.forEach((l, i) => ctx.fillText(l, W / 2, y + frBox.s + i * frBox.s * 1.32));
+    let y = 290 + Math.max(0, (H - 290 - 190 - total) / 2);
+    ctx.fillStyle = '#1a1a1d'; ctx.font = `500 ${frBox.s}px ${SERIF}`;
+    frBox.lines.forEach((l, i) => ctx.fillText(l, W / 2, y + frBox.s + i * frBox.s * 1.34));
     y += frH;
     if (csBox) {
       y += 60;
-      ctx.fillStyle = '#f0cd7a'; ctx.font = `${csBox.s}px "Ponomar Unicode TT", "Noto Serif", serif`;
+      ctx.fillStyle = '#9c3a1e'; ctx.font = `${csBox.s}px ${CS}`;
       csBox.lines.forEach((l, i) => ctx.fillText(l, W / 2, y + csBox.s + i * csBox.s * 1.4));
       y += csH;
     }
-    ctx.fillStyle = '#f6dc9a'; ctx.font = '600 40px "Cinzel", Georgia, serif';
-    ctx.fillText('— ' + ref.toUpperCase(), W / 2, y + 110);
+    ctx.fillStyle = '#2b5aae'; ctx.font = `600 38px ${SANS}`;
+    ctx.fillText(ref, W / 2, y + 110);
     // pied
-    ctx.fillStyle = 'rgba(251,243,220,.75)'; ctx.font = '30px "EB Garamond", Georgia, serif';
+    ctx.fillStyle = 'rgba(26,26,29,.5)'; ctx.font = `400 28px ${SANS}`;
     ctx.fillText(SITE, W / 2, H - 110);
     return new Promise((res) => cv.toBlob(res, 'image/png'));
   }

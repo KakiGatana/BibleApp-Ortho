@@ -10,7 +10,7 @@
   O.peresCard = (date) => {
     const p = pick(date);
     return `<article class="card pere-card"><div class="card-k">Parole d’un Père</div>${quote(p)}
-      <div class="row"><a class="btn small ghost" href="#/peres">Toutes les paroles</a>${ask(p)}</div></article>`;
+      <a class="mini" href="#/peres">Toutes les paroles ${K.ic('right', 'ic xs')}</a></article>`;
   };
 
   route('/peres', () => {

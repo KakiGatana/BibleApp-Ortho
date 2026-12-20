@@ -7,6 +7,8 @@
 
   /* ---------- utilitaires ---------- */
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* typographie française : espace insécable avant ; : ! ? » et après « (évite une ponctuation seule en début de ligne) */
+  const nb = (s) => String(s == null ? '' : s).replace(/ ([;:!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
   const ic = (n, cls) => `<svg class="${cls || 'ic'}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -192,6 +194,12 @@
       const ph = i.getAttribute('placeholder'); if (ph) i.setAttribute('aria-label', ph);
     });
   }
+  /* espaces insécables de la typographie française dans le texte affiché (jamais dans les attributs ni les champs) */
+  function frSpaces(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (/ [;:!?»]|« /.test(n.nodeValue) && !n.parentNode.closest('textarea, input, script, style, .cs, .ask-msg') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+    const list = []; while (w.nextNode()) list.push(w.currentNode);
+    list.forEach((n) => { n.nodeValue = nb(n.nodeValue); });
+  }
   function render() {
     const path = location.hash.replace(/^#/, '') || '/today';
     const view = $('#view');
@@ -207,6 +215,7 @@
       window.scrollTo(0, 0);
       if (O.PIXEL) O.PIXEL.decorate(view);
       if (out.after) out.after(view);
+      if ((S.settings.ui || 'fr') === 'fr') frSpaces(view); // les autres langues passent par la traduction (js/i18n.js)
       a11y(view);
       if (O.FOCUS) { const f = O.FOCUS; O.FOCUS = null; setTimeout(() => focusOn(view, f), 80); }
       return;
@@ -244,16 +253,16 @@
     ['install', 'Installer et partager', 'share', '#/install'],
     ['settings', 'Réglages', 'gear', '#/settings']
   ];
-  const TABS = ['ask', 'calendar', 'today', 'pray'];
+  const TABS = ['today', 'calendar', 'pray', 'ask'];
   const GROUP = { jesus: 'pray', prayers: 'pray', liturgy: 'pray', psalter: 'pray', chants: 'pray' }; // pages qui allument l’onglet « Prier »
   const SIDE = ['today', 'calendar', 'ask', 'pray', 'bible', 'theology', 'slavonic', 'quiz', 'feasts', 'saints', 'liturgy', 'parishes', 'favorites', 'search', 'settings', 'install'];
-  const TAB_LABEL = { today: 'Accueil', calendar: 'Calendrier', ask: 'Assistant IA', pray: 'Prier' };
+  const TAB_LABEL = { today: 'Accueil', calendar: 'Calendrier', ask: 'Assistant', pray: 'Prier' };
   const TAB_ICON = { today: 'home', calendar: 'cal', ask: 'chat', pray: 'pray' };
   function buildNav() {
     $('#sideNav').innerHTML = SIDE.map((id) => NAV.find((x) => x[0] === id)).filter(Boolean).map(([id, l, i, h]) => `<a href="${h}" data-nav="${id}">${ic(i)}<span>${l}</span></a>`).join('');
     const tab = (id) => {
       const n = NAV.find((x) => x[0] === id);
-      return `<a href="${n[3]}" data-nav="${id}" class="${id === 'today' ? 'tab-main' : ''}"><span class="tab-ic">${ic(TAB_ICON[id])}</span><span class="tab-l">${TAB_LABEL[id]}</span></a>`;
+      return `<a href="${n[3]}" data-nav="${id}"><span class="tab-ic">${ic(TAB_ICON[id])}</span><span class="tab-l">${TAB_LABEL[id]}</span></a>`;
     };
     $('#tabbar').innerHTML = TABS.map(tab).join('') +
       `<button data-act="more" data-nav="more" aria-label="Ouvrir le menu"><span class="tab-ic">${ic('menu')}</span><span class="tab-l">Menu</span></button>`;
@@ -270,7 +279,6 @@
   ];
   function moreSheet() {
     openSheet(`<h2 class="sheet-title">Menu</h2>
-      <a href="#/today" data-act="sheet-close" class="more-row more-home"><span class="more-ic">${ic('home')}</span><span class="more-t"><b>Retour à l’accueil</b><small>Le jour, le verset et les saints du jour</small></span>${ic('right', 'ic more-go')}</a>
       <div class="more-grid more-tiles">${TILES.map(([h, i, l]) => `<a href="${h}" data-act="sheet-close" class="more-item">${ic(i)}<span>${l}</span></a>`).join('')}</div>`);
   }
 
@@ -294,7 +302,7 @@
   const U = {
     esc, ic, $, $$,
     pageHead(kicker, title, sub, extra) {
-      return `<header class="page-head">${kicker ? `<div class="kicker">${kicker}</div>` : ''}<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}${extra || ''}</header>`;
+      return `<header class="page-head">${kicker ? `<div class="kicker">${/^[^<]*[Ѐ-ӿ]/.test(kicker) && !/[a-zà-ÿ]/i.test(kicker) ? `<span class="cs">${kicker}</span>` : kicker}</div>` : ''}<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}${extra || ''}</header>`;
     },
     back(href, label) { return `<a class="back" href="${href}">${ic('left')}<span>Retour : ${esc(label)}</span></a>`; },
     sectionTitle(t, right) { return `<div class="sec-title"><h2>${t}</h2>${right || ''}</div>`; },
@@ -393,5 +401,5 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet().hidden) closeSheet(); });
   document.addEventListener('click', (e) => { if (e.target.id === 'sheetBack') closeSheet(); });
 
-  O.core = { S, save, esc, ic, $, $$, clamp, route, go, render, applySettings, effectiveTheme, markVisit, streak, openSheet, closeSheet, toast, speak, safeJSON, sanitize, PALETTES, darkBase, modernize, buildNav, isFav, toggleFav, noteSheet, act, U };
+  O.core = { S, save, esc, nb, ic, $, $$, clamp, route, go, render, applySettings, effectiveTheme, markVisit, streak, openSheet, closeSheet, toast, speak, safeJSON, sanitize, PALETTES, darkBase, modernize, buildNav, isFav, toggleFav, noteSheet, act, U };
 })();
