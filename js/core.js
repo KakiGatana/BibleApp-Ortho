@@ -253,7 +253,7 @@
     ['install', 'Installer et partager', 'share', '#/install'],
     ['settings', 'Réglages', 'gear', '#/settings']
   ];
-  const TABS = ['today', 'calendar', 'pray', 'ask'];
+  const TABS = ['ask', 'calendar', 'today', 'pray']; // l’accueil au centre, en bouton doré
   const GROUP = { jesus: 'pray', prayers: 'pray', liturgy: 'pray', psalter: 'pray', chants: 'pray' }; // pages qui allument l’onglet « Prier »
   const SIDE = ['today', 'calendar', 'ask', 'pray', 'bible', 'theology', 'slavonic', 'quiz', 'feasts', 'saints', 'liturgy', 'parishes', 'favorites', 'search', 'settings', 'install'];
   const TAB_LABEL = { today: 'Accueil', calendar: 'Calendrier', ask: 'Assistant', pray: 'Prier' };
@@ -262,7 +262,7 @@
     $('#sideNav').innerHTML = SIDE.map((id) => NAV.find((x) => x[0] === id)).filter(Boolean).map(([id, l, i, h]) => `<a href="${h}" data-nav="${id}">${ic(i)}<span>${l}</span></a>`).join('');
     const tab = (id) => {
       const n = NAV.find((x) => x[0] === id);
-      return `<a href="${n[3]}" data-nav="${id}"><span class="tab-ic">${ic(TAB_ICON[id])}</span><span class="tab-l">${TAB_LABEL[id]}</span></a>`;
+      return `<a href="${n[3]}" data-nav="${id}"${id === 'today' ? ' class="tab-main"' : ''}><span class="tab-ic">${ic(TAB_ICON[id])}</span><span class="tab-l">${TAB_LABEL[id]}</span></a>`;
     };
     $('#tabbar').innerHTML = TABS.map(tab).join('') +
       `<button data-act="more" data-nav="more" aria-label="Ouvrir le menu"><span class="tab-ic">${ic('menu')}</span><span class="tab-l">Menu</span></button>`;

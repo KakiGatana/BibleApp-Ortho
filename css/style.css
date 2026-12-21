@@ -1008,3 +1008,12 @@ html .hero .chip, html .hero .chip.season, html .hero .chip.gold, html .hero .bt
 :root[data-pixel="1"] body::before { opacity: .1; }
 @media (max-width: 520px) { .ph-px { opacity: 1; } .ph-px svg.px { height: 46px; } }
 @media (max-width: 359px) { .icon-btn.lab { min-width: 2.9rem; } .icon-btn.lab small { font-size: .74rem; } .brand-sm .brand-text { display: none; } }
+
+/* accueil : grand bouton doré au centre de la barre du bas */
+.tabbar .tab-main, .tabbar .tab-main.active { color: #f7dc94; }
+.tabbar .tab-main .tab-ic, .tabbar .tab-main.active .tab-ic { width: 3.7rem; height: 3.7rem; margin-top: -1.85rem; border-radius: 50%; background: linear-gradient(180deg, #fbe7ae, #e3b750); color: #2a1a05; border: 4px solid var(--lea); box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .7); }
+.tabbar .tab-main .tab-ic svg { width: 1.75rem; height: 1.75rem; stroke-width: 2.1; }
+.tabbar .tab-main .tab-l { font-weight: 700; }
+.tabbar .tab-main:active .tab-ic { transform: scale(.94); }
+@media (max-width: 359px) { .tabbar .tab-main .tab-ic, .tabbar .tab-main.active .tab-ic { width: 3.2rem; height: 3.2rem; margin-top: -1.5rem; } }
+@media (max-width: 379px) { .tabbar { padding-inline: 0; } .tabbar a, .tabbar button { font-size: .68rem; letter-spacing: -.01em; } }
