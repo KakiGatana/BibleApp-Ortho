@@ -1,6 +1,6 @@
 /* Pixel art : petits dessins originaux (icônes, lampada, cierges, église, livre, croix), rendus en SVG net.
    Chaque sprite est une grille de caractères ; chaque caractère est une couleur de la palette ('.' = vide).
-   Les caractères 'f' et 'o' (flamme) sont regroupés pour être animés en CSS. Réglage : S.settings.pixelArt (désactivé par défaut depuis la refonte sobre). */
+   Les caractères 'f' et 'o' (flamme) sont regroupés pour être animés en CSS. Réglage : S.settings.pixelArt (activé par défaut). */
 (function () {
   const O = window.ORTHO, K = O.core;
   const { S } = K;
@@ -363,7 +363,7 @@
     return `<svg class="px ${cls || ''}" viewBox="0 0 ${W} ${H}"${size} shape-rendering="crispEdges" ${a11y}>${base}${fl ? `<g class="px-fl">${fl}</g>` : ''}</svg>`;
   }
 
-  const on = () => S.settings.pixelArt === true;
+  const on = () => S.settings.pixelArt !== false;
 
   /* décor : un mur de plâtre et un sol en carreaux, en pixels, pour que les dessins ressortent */
   function tile(w, h, base, dots) {

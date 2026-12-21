@@ -309,16 +309,16 @@
     seg(opts, cur, act, extra) {
       return `<div class="seg" role="tablist">${opts.map(([v, l]) => `<button role="tab" aria-selected="${v === cur}" class="${v === cur ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}" ${extra || ''}>${l}</button>`).join('')}</div>`;
     },
-    favBtn(id, label) {
-      return `<button class="tool ${isFav(id) ? 'on' : ''}" data-act="fav" data-id="${esc(id)}" aria-pressed="${isFav(id)}" aria-label="Favori" title="Favori">${ic('heart')}${label ? `<span>${label}</span>` : ''}</button>`;
+    favBtn(id, label, small) {
+      return `<button class="tool ${isFav(id) ? 'on' : ''}" data-act="fav" data-id="${esc(id)}" aria-pressed="${isFav(id)}" aria-label="Favori" title="Favori">${ic('heart')}${label ? (small ? `<small>${label}</small>` : `<span>${label}</span>`) : ''}</button>`;
     },
     tools({ id, text, cs, noteKey, noteLabel, share }) {
       return `<div class="tools">
-        ${id ? U.favBtn(id) : ''}
-        ${cs ? `<button class="tool" data-act="speak" data-text="${esc(cs)}" aria-label="Écouter (voix russe approximative)" title="Écouter (approximatif)">${ic('speak')}</button>` : ''}
-        ${text ? `<button class="tool" data-act="copy" data-text="${esc(text)}" aria-label="Copier" title="Copier">${ic('copy')}</button>` : ''}
-        ${share ? `<button class="tool" data-act="share" data-text="${esc(share)}" aria-label="Partager" title="Partager">${ic('share')}</button>` : ''}
-        ${noteKey ? `<button class="tool ${S.notes[noteKey] ? 'on' : ''}" data-act="note" data-key="${esc(noteKey)}" data-label="${esc(noteLabel || '')}" aria-label="Note" title="Note">${ic('note')}</button>` : ''}
+        ${id ? U.favBtn(id, 'Favori', true) : ''}
+        ${cs ? `<button class="tool" data-act="speak" data-text="${esc(cs)}" aria-label="Écouter (voix russe approximative)" title="Écouter (approximatif)">${ic('speak')}<small>Écouter</small></button>` : ''}
+        ${text ? `<button class="tool" data-act="copy" data-text="${esc(text)}" aria-label="Copier" title="Copier">${ic('copy')}<small>Copier</small></button>` : ''}
+        ${share ? `<button class="tool" data-act="share" data-text="${esc(share)}" aria-label="Partager" title="Partager">${ic('share')}<small>Partager</small></button>` : ''}
+        ${noteKey ? `<button class="tool ${S.notes[noteKey] ? 'on' : ''}" data-act="note" data-key="${esc(noteKey)}" data-label="${esc(noteLabel || '')}" aria-label="Note" title="Note">${ic('note')}<small>Note</small></button>` : ''}
       </div>`;
     },
     /* Lignes parallèles français / slavon */
@@ -359,7 +359,7 @@
         <div class="fast-head"><div class="fast-meter" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= f.level ? 'on' : ''}"></i>`).join('')}</div>
           <div><div class="fast-label">${esc(f.label)}</div>${f.period ? `<div class="fast-period">${esc(f.period)}</div>` : ''}</div></div>
         ${compact ? '' : `<p class="fast-desc">${esc(f.note || f.desc)}</p>
-        <ul class="allow">${allow.map(([n, e, a]) => { const s = a[f.level]; return `<li class="${s === 1 ? 'yes' : s === 2 ? 'maybe' : 'no'}"><span class="em">${e}</span><span>${n}</span><b>${s === 1 ? 'permis' : s === 2 ? 'toléré' : 'non'}</b></li>`; }).join('')}</ul>
+        ${[['no', 0, 'À éviter aujourd’hui'], ['maybe', 2, 'Toléré'], ['yes', 1, 'Permis']].map(([c, v, t]) => { const l = allow.filter((x) => x[2][f.level] === v); return l.length ? `<div class="allow-g ${c}"><b>${t}</b><ul>${l.map(([n, e]) => `<li><span class="em" aria-hidden="true">${e}</span><span>${n}</span></li>`).join('')}</ul></div>` : ''; }).join('')}
         ${MEALS[f.level] ? `<details class="fast-ideas"><summary>Idées de repas pour aujourd’hui</summary><ul>${MEALS[f.level].map((m) => `<li>${esc(m)}</li>`).join('')}</ul><p class="muted xs">Simples suggestions. Le jeûne se vit selon ta santé et les conseils de ton père spirituel.</p></details>` : ''}`}
       </section>`;
     },
