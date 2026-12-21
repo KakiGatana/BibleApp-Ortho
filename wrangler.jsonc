@@ -1,0 +1,7 @@
+// Site statique Blagovest sur Cloudflare (https://blagovest.ilann-jakubas.workers.dev)
+// Déployer : npx wrangler deploy
+{
+  "name": "blagovest",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}
