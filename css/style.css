@@ -142,7 +142,7 @@ details > summary::-webkit-details-marker { display: none; }
   .tabbar, .brand-sm { display: none; }
   .home-link { display: none !important; }
   .topbar { justify-content: flex-end; background: transparent; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .main { padding-bottom: 2.5rem; max-width: 880px; }
+  .main { width: 100%; padding-bottom: 2.5rem; max-width: 880px; }
 }
 
 /* ---------- boutons & petits éléments ---------- */
