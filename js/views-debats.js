@@ -10,10 +10,10 @@
       <tbody>${t.rows.map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${esc(c)}</th>` : `<td>${esc(c)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
-  function entry(e) {
+  function entry(e, k) {
     const kinds = [...new Set(e.pts.map((p) => p[0]))];
     const text = e.q + '\n' + e.pts.map((p) => p[1]).join('\n');
-    return `<details class="card apo" data-who="${e.who.join('|')}">
+    return `<details class="card apo" data-k="${k}" data-who="${e.who.join('|')}">
       <summary><span class="apo-q">${esc(e.q)}</span><span class="apo-k">${e.avis ? '<i class="apo-b k-avis">Avis, pas doctrine</i>' : ''}${kinds.map((k) => `<i class="apo-b ${kindCls(k)}">${esc(k)}</i>`).join('')}</span></summary>
       <div class="apo-body">
         <ul class="apo-pts">${e.pts.map(([k, t]) => `<li><span class="apo-b ${kindCls(k)}">${esc(k)}</span><p>${esc(t)}</p></li>`).join('')}</ul>
@@ -44,12 +44,13 @@
       <p class="center"><button class="btn" id="dbMore" hidden>Afficher la suite</button></p>
     </section>`;
     const after = () => {
-      const st = { who: 'tous', th: '', q: '', shown: PAGE };
+      const at = /^\d+$/.test(K.focus.key) ? +K.focus.key + 1 : 0; // fiche visée par un lien direct : on affiche au moins jusqu'à elle
+      const st = { who: 'tous', th: '', q: '', shown: Math.max(PAGE, at) };
       const box = document.getElementById('dbWho'), out = document.getElementById('dbList'), more = document.getElementById('dbMore');
       const render = () => {
         const q = norm(st.q.trim());
         const hit = list.filter((e, i) => (st.who === 'tous' || e.who.includes(st.who)) && (!st.th || e.th === st.th) && (!q || hays[i].includes(q)));
-        out.innerHTML = hit.slice(0, st.shown).map(entry).join('') || '<p class="muted">Aucune fiche.</p>';
+        out.innerHTML = hit.slice(0, st.shown).map((e) => entry(e, list.indexOf(e))).join('') || '<p class="muted">Aucune fiche.</p>';
         more.hidden = hit.length <= st.shown;
         const el = document.getElementById('dbN'); if (el) el.textContent = hit.length + (hit.length > 1 ? ' fiches' : ' fiche');
       };

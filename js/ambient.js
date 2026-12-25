@@ -115,7 +115,7 @@
   });
 
   /* carte dans les réglages */
-  O.ambientCard = () => `<article class="card set"><div class="card-k">Son d’ambiance</div>
+  O.ambientCard = () => `<article class="card set" data-k="son"><div class="card-k">Son d’ambiance</div>
     <p class="muted small">Un bourdon discret (ison) généré par l’appli, ou ton propre fichier audio. À toi de le lancer et de l’arrêter.</p>
     <div class="row center"><button class="btn small" data-act="ambient">Ouvrir</button></div></article>`;
 })();

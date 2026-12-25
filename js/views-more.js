@@ -48,13 +48,13 @@
   /* ---------- favoris & notes ---------- */
   function resolve(id) {
     const [k, ...rest] = id.split(':'), r = rest.join(':');
-    if (k === 'v') { const v = O.VERSES[+r]; return v && { type: 'Verset', title: v[0], text: v[1], href: '#/today' }; }
+    if (k === 'v') { const v = O.VERSES[+r]; return v && { type: 'Verset', title: v[0], text: v[1], href: '#/verse/' + +r }; }
     if (k === 'vf') { const f = O.FEASTS.find((x) => x.id === r); return f && { type: 'Verset de fête', title: f.verse[0], text: f.verse[1], href: '#/feast/' + f.id }; }
     if (k === 'passage') { const p = O.READINGS.find((x) => x.id === r); return p && { type: 'Écriture', title: p.ref + ' — ' + p.title, text: '', href: '#/passage/' + p.id }; }
     if (k === 'prayer') { const p = O.PRAYERS.find((x) => x.id === r); return p && { type: 'Prière', title: p.title, text: p.titleCs, href: '#/prayer/' + p.id }; }
     if (k === 'feast') { const f = O.FEASTS.find((x) => x.id === r); return f && { type: 'Fête', title: f.name, text: '', href: '#/feast/' + f.id }; }
     if (k === 'theo') { const t = O.THEOLOGY.find((x) => x.id === r); return t && { type: 'Théologie', title: t.title, text: '', href: '#/theo/' + t.id }; }
-    if (k === 's') { const [md, ...n] = r.split(':'); return { type: 'Saint', title: n.join(':'), text: md.split('-').reverse().join('/'), href: '#/saints' }; }
+    if (k === 's') { const [md, ...n] = r.split(':'), nm = n.join(':'), L = O.SAINTS[md]; return { type: 'Saint', title: nm, text: md.split('-').reverse().join('/'), href: L ? O.saintHref(md, L.findIndex((x) => O.cal.parseSaint(x).name === nm)) : '#/saints' }; }
     return null;
   }
   function favoritesView() {

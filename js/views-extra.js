@@ -19,49 +19,53 @@
   let INDEX;
   function buildIndex() {
     const rows = [];
+    const flat = (x) => (x == null ? '' : typeof x === 'object' ? Object.values(x).map(flat).join(' ') : String(x).replace(/<[^>]+>/g, ''));
     const add = (type, title, text, href, extra) => rows.push({ type, title, text, href, hay: norm(title + ' ' + text + ' ' + (extra || '')) });
     (O.READINGS || []).forEach((r) => add('Écriture', r.ref + ' — ' + r.title, r.fr.join(' '), '#/passage/' + r.id, (r.cs || []).join(' ') + ' ' + r.tags.join(' ') + ' ' + r.intro + ' ' + (r.csExtract || []).map((x) => x[1]).join(' ')));
     (O.PRAYERS || []).forEach((p) => add('Prière', p.title, p.fr.replace(/\n/g, ' '), '#/prayer/' + p.id, p.titleCs + ' ' + p.cs.replace(/\n/g, ' ')));
-    (O.FEASTS || []).forEach((f) => add('Fête', f.name, f.sub || '', '#/feast/' + f.id, f.cs));
-    (O.THEOLOGY || []).forEach((t) => add('Théologie', t.title, t.sub || '', '#/theo/' + t.id));
-    (O.VOCAB || []).forEach((w) => add('Slavon', w[0] + ' (' + w[1] + ')', w[2], '#/slavonic/vocab'));
-    (O.VERSES || []).forEach((v) => add('Verset', v[0], v[1], '', (v[2] || '') + ' ' + (v[3] || '')));
+    (O.FEASTS || []).forEach((f) => add('Fête', f.name, f.sub || '', '#/feast/' + f.id, f.cs + ' ' + flat(f.meaning)));
+    (O.THEOLOGY || []).forEach((t) => add('Théologie', t.title, t.sub || '', '#/theo/' + t.id, flat(t.blocks)));
+    (O.LESSONS || []).forEach((l) => add('Leçon', l.title, l.sub || '', '#/slavonic/lesson/' + l.id, flat(l.blocks)));
+    (O.LITURGY || []).forEach(([part, t, what, say, doit], i) => add('Divine Liturgie', t, what, '#/liturgy/~' + i, part + ' ' + flat(say) + ' ' + doit));
+    (O.VOCAB || []).forEach((w, i) => add('Slavon', w[0] + ' (' + w[1] + ')', w[2], '#/slavonic/vocab/~' + i));
+    (O.VERSES || []).forEach((v, i) => add('Verset', v[0], v[1], '#/verse/' + i, (v[2] || '') + ' ' + (v[3] || '')));
     // fiches, glossaire, distinctions, objections, conciles, hérésies, paroles des Pères, pages utiles
     (O.DECOUVRIR || []).forEach((f, i) => add('Fiche', f.t, f.intro + ' ' + f.pts.join(' '), '#/learn/' + (i + 1), f.ret));
-    (O.GLOSS || []).forEach(([w, d]) => add('Glossaire', w, d, '#/glossary'));
-    (O.DISTINCTIONS || []).forEach((d) => add('Distinction', d.t, d.def, '#/distinctions', d.pts.join(' ') + ' ' + d.refs));
-    (O.TOP_OBJ || []).forEach((e) => add('Objection', e.q.replace(/[«»]/g, '').trim(), e.a, '#/objections', e.th + ' ' + (e.lim || '')));
-    (O.APOLO || []).forEach((e) => add('Objection', e.q.replace(/[«»]/g, '').trim(), e.pts.map((x) => x[1]).join(' '), '#/apolo', e.lim + ' ' + (e.lire || '')));
-    (O.DEBATS || []).forEach((e) => add('Débat', e.q.replace(/[«»]/g, '').trim(), e.pts.map((x) => x[1]).join(' '), '#/debats', e.lim + ' ' + (e.refs || '') + ' ' + (e.table ? e.table.rows.map((r) => r.join(' ')).join(' ') : '')));
-    (O.PERES || []).forEach((x) => add('Parole des Pères', x.a, x.t, '#/peres', x.s));
-    (O.COUNCILS || []).forEach((c) => add('Concile', c.n + ' (' + c.y + ')', c.res, '#/councils', c.who + ' ' + c.note));
-    (O.HERESIES || []).forEach((h) => add('Hérésie', h.n, h.th, '#/councils', h.d + ' ' + h.rep));
+    (O.GLOSS || []).forEach(([w, d], i) => add('Glossaire', w, d, '#/glossary/~' + i));
+    (O.DISTINCTIONS || []).forEach((d, i) => add('Distinction', d.t, d.def, '#/distinctions/~' + i, d.pts.join(' ') + ' ' + d.refs));
+    (O.TOP_OBJ || []).forEach((e, i) => add('Objection', e.q.replace(/[«»]/g, '').trim(), e.a, '#/objections/~' + i, e.th + ' ' + (e.lim || '')));
+    (O.APOLO || []).forEach((e, i) => add('Objection', e.q.replace(/[«»]/g, '').trim(), e.pts.map((x) => x[1]).join(' '), '#/apolo/~' + i, e.lim + ' ' + (e.lire || '')));
+    (O.DEBATS || []).forEach((e, i) => add('Débat', e.q.replace(/[«»]/g, '').trim(), e.pts.map((x) => x[1]).join(' '), '#/debats/~' + i, e.lim + ' ' + (e.refs || '') + ' ' + (e.table ? e.table.rows.map((r) => r.join(' ')).join(' ') : '')));
+    (O.PERES || []).forEach((x, i) => add('Parole des Pères', x.a, x.t, '#/peres/~' + i, x.s));
+    (O.COUNCILS || []).forEach((c, i) => add('Concile', c.n + ' (' + c.y + ')', c.res, '#/councils/~c' + i, c.who + ' ' + c.note));
+    (O.COUNCILS_LOCAL || []).forEach((c, i) => add('Concile', c.n + ' (' + c.y + ')', c.t, '#/councils/~l' + i));
+    (O.HERESIES || []).forEach((h, i) => add('Hérésie', h.n, h.th, '#/councils/~h' + i, h.d + ' ' + h.rep));
     [['Psautier', 'Les 150 psaumes en 20 kathismes, lecture avec marque-page', '#/psalter'], ['La Divine Liturgie', 'Déroulé pas à pas : ce qui se passe, ce qui se dit, ce que je fais', '#/liturgy'],
       ['Chants', 'Mes playlists Spotify et YouTube de chants orthodoxes', '#/chants'], ['Paroisses près de moi', 'Trouver une paroisse orthodoxe à proximité', '#/parishes'],
-      ['Pour les enfants', 'Le saint du jour raconté simplement, signe de la croix, premières prières', '#/kids'], ['Son d’ambiance', 'Un bourdon discret ou ton propre fichier audio', '#/settings'],
+      ['Pour les enfants', 'Le saint du jour raconté simplement, signe de la croix, premières prières', '#/kids'], ['Son d’ambiance', 'Un bourdon discret ou ton propre fichier audio', '#/settings/~son'],
       ['Prière de Jésus', 'Corde de prière : 33, 50 ou 100 nœuds', '#/jesus']].forEach(([t, d, h]) => add('Page', t, d, h));
     // saints et mémoires : lien vers le jour de l'année en cours
-    const y = C.today().getUTCFullYear(), style = S.settings.style;
     Object.keys(O.SAINTS || {}).forEach((md) => {
-      const [mm, dd] = md.split('-').map(Number);
-      let href = '#/saints';
-      try { href = '#/day/' + C.isoKey(C.civilFromNominal(y, mm, dd, style)); } catch (e) { /* on garde la liste des saints */ }
-      const lv = ((O.SAINT_LIVES || {})[md] || []).join(' ').replace(/<[^>]+>/g, ''); O.SAINTS[md].forEach((raw) => { const n = C.parseSaint(raw).name; add('Saint', n, dd + '/' + mm, href, lv); });
+      const [mm, dd] = md.split('-');
+      const lv = ((O.SAINT_LIVES || {})[md] || []).join(' ').replace(/<[^>]+>/g, ''); O.SAINTS[md].forEach((raw, ix) => { const n = C.parseSaint(raw).name; add('Saint', n, dd + '/' + mm, O.saintHref(md, ix), lv); });
     });
     return rows;
   }
 
   function snippet(text, q) {
     const i = norm(text).indexOf(q);
-    if (i < 0) return text.length > 150 ? text.slice(0, 147) + '…' : text;
+    if (i < 0) return esc(text.length > 150 ? text.slice(0, 147) + '…' : text);
     const a = Math.max(0, i - 50), b = Math.min(text.length, i + q.length + 90);
     return (a > 0 ? '…' : '') + esc(text.slice(a, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length, b)) + (b < text.length ? '…' : '');
   }
 
+  let idxStyle; // les dates des saints dépendent du calendrier choisi
+  O.searchIndex = () => { if (!INDEX || idxStyle !== S.settings.style) { idxStyle = S.settings.style; INDEX = buildIndex(); } return INDEX; };
+  let lastQ = '', shown = 40; // gardés pour retrouver sa recherche avec le bouton Retour
   function searchView() {
     const html = `<section class="page">
       ${U.pageHead('Поиск', 'Recherche', 'Dans les Écritures, les prières, les fêtes, les saints, la théologie, les objections, le glossaire, les conciles, le vocabulaire slavon et les versets du jour. Les accents sont ignorés.')}
-      <div class="search"><span>${ic('search')}</span><input id="gq" type="search" placeholder="berger, Magnificat, Господь, repentir…" autocomplete="off" autofocus></div>
+      <div class="search"><span>${ic('search')}</span><input id="gq" type="search" placeholder="berger, Magnificat, Господь, repentir…" autocomplete="off"></div>
       <div id="gres" class="gres"></div>
     </section>`;
     const after = (root) => {
@@ -69,28 +73,25 @@
       const run = () => {
         const q = norm(inp.value.trim());
         if (q.length < 2) { box.innerHTML = '<p class="muted center">Tape au moins deux lettres.</p>'; return; }
-        INDEX = INDEX || buildIndex();
-        const hits = INDEX.filter((r) => r.hay.includes(q));
-        // les titres d'abord
-        hits.sort((a, b) => (norm(b.title).includes(q) ? 1 : 0) - (norm(a.title).includes(q) ? 1 : 0));
+        const hits = O.searchIndex().filter((r) => r.hay.includes(q));
+        // les titres d'abord, puis le texte affiché, puis le reste de la page
+        const rank = new Map(hits.map((h) => [h, norm(h.title).includes(q) ? 2 : norm(h.text).includes(q) ? 1 : 0]));
+        hits.sort((a, b) => rank.get(b) - rank.get(a));
         box.innerHTML = hits.length
-          ? `<p class="muted small">${hits.length} résultat${hits.length > 1 ? 's' : ''}${hits.length > 40 ? ' — les 40 premiers' : ''}</p><ul class="favs">` +
-            hits.slice(0, 40).map((r) => {
+          ? `<p class="muted small">${hits.length} résultat${hits.length > 1 ? 's' : ''}${hits.length > shown ? ` — les ${shown} premiers` : ''}</p><ul class="favs">` +
+            hits.slice(0, shown).map((r) => {
               const inner = `<span class="fav-type">${r.type}</span><b>${esc(r.title)}</b><span class="muted small clamp">${snippet(r.text, q)}</span>`;
-              return `<li>${r.href ? `<a href="${r.href}" data-hit="${INDEX.indexOf(r)}">${inner}</a>` : `<div class="plain">${inner}</div>`}</li>`;
-            }).join('') + '</ul>'
+              return `<li><a href="${r.href}">${inner}</a></li>`;
+            }).join('') + '</ul>' + (hits.length > shown ? '<p class="center"><button class="btn" id="gmore">Afficher la suite</button></p>' : '')
           : '<p class="muted center">Aucun résultat.</p>';
       };
-      inp.addEventListener('input', run);
+      inp.value = lastQ;
+      inp.addEventListener('input', () => { lastQ = inp.value; shown = 40; run(); });
       box.addEventListener('click', (e) => {
-        const a = e.target.closest('a[data-hit]'); if (!a) return;
-        const r = INDEX[+a.dataset.hit]; if (!r) return;
-        // les pages d'un seul article n'en ont pas besoin ; les listes (glossaire, débats, objections, conciles…) oui
-        if (/^#\/(glossary|distinctions|objections|apolo|debats|peres|councils|slavonic\/vocab|day\/)/.test(r.href)) O.FOCUS = { t: r.title, x: r.text };
-        if (location.hash === r.href) { e.preventDefault(); K.render(); }
+        if (e.target.closest('#gmore')) { shown += 40; run(); }
       });
       run();
-      setTimeout(() => inp.focus(), 50);
+      if (!lastQ) setTimeout(() => inp.focus(), 50);
     };
     return { html, title: 'Recherche', nav: 'search', after };
   }

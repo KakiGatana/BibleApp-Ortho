@@ -1017,3 +1017,7 @@ html .hero .chip, html .hero .chip.season, html .hero .chip.gold, html .hero .bt
 .tabbar .tab-main:active .tab-ic { transform: scale(.94); }
 @media (max-width: 359px) { .tabbar .tab-main .tab-ic, .tabbar .tab-main.active .tab-ic { width: 3.2rem; height: 3.2rem; margin-top: -1.5rem; } }
 @media (max-width: 379px) { .tabbar { padding-inline: 0; } .tabbar a, .tabbar button { font-size: .68rem; letter-spacing: -.01em; } }
+
+/* liens directs : l’élément visé s’arrête sous la barre du haut */
+[data-k] { scroll-margin-top: calc(5rem + env(safe-area-inset-top)); }
+.saint-list a { color: inherit; text-decoration: none; display: block; }

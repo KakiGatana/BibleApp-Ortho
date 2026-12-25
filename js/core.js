@@ -161,30 +161,15 @@
   }
   function go(h) { if (location.hash === h) render(); else location.hash = h; }
   /* accessibilité : donne un nom aux interrupteurs et aux champs qui n'en ont pas (lecteurs d'écran) */
-  /* aller à un élément précis d'une page (depuis la recherche) : on cherche son titre dans la page,
-     on filtre la liste si besoin (recherche interne de la page), puis on ouvre, on fait défiler et on surligne */
-  const fnorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[«»“”"’'(),.:;!?…\-]/g, ' ').replace(/\s+/g, ' ').trim();
-  function findTarget(root, f) {
-    const t = fnorm(f.t), x = fnorm(f.x).slice(0, 60);
-    const els = [...root.querySelectorAll('summary, dt, .card-k, .apo-q, h2, h3, b, blockquote, .pere-t, .v-cs, p')].filter((e) => !e.closest('.page-head') && e.offsetParent !== null);
-    const txt = (e) => fnorm(e.textContent);
-    const heads = els.filter((e) => e.matches('summary, dt, .card-k, .apo-q, h2, h3, b, .v-cs'));
-    return els.find((e) => t && txt(e) === t)
-      || heads.find((e) => { const v = txt(e); return v.length >= 4 && (t.startsWith(v) || v.includes(t)); })
-      || els.find((e) => t.length > 5 && txt(e).includes(t))
-      || (x.length > 10 && els.find((e) => txt(e).includes(x)));
-  }
-  function focusOn(root, f) {
-    let el = findTarget(root, f);
-    if (!el) {
-      const inp = root.querySelector('input[type="search"]');
-      if (inp && f.t) { inp.value = f.t; inp.dispatchEvent(new Event('input', { bubbles: true })); el = findTarget(root, f); }
-    }
+  /* lien direct vers un élément d'une liste : #/debats/~12 ouvre la page puis l'élément data-k="12" */
+  function focusOn(root, key) {
+    const el = root.querySelector('[data-k="' + key + '"]');
     if (!el) return;
-    const d = el.closest('details'); if (d) d.open = true;
-    const box = el.closest('details, .card, li, .gl-item, article') || el;
-    box.scrollIntoView({ block: 'center' });
-    box.classList.remove('found'); void box.offsetWidth; box.classList.add('found');
+    for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+    const life = el.closest('.saint-list') && el.closest('.card') && el.closest('.card').querySelector('details.life');
+    if (life) life.open = true;
+    el.scrollIntoView({ block: 'start', behavior: 'instant' });
+    el.classList.remove('found'); void el.offsetWidth; el.classList.add('found');
   }
 
   function a11y(root) {
@@ -200,8 +185,10 @@
     const list = []; while (w.nextNode()) list.push(w.currentNode);
     list.forEach((n) => { n.nodeValue = nb(n.nodeValue); });
   }
+  const K_focus = { key: '' }; // élément visé par l'adresse en cours
   function render() {
-    const path = location.hash.replace(/^#/, '') || '/today';
+    const [path, key] = (location.hash.replace(/^#/, '') || '/today').split(/\/~(?=[\w-]+$)/);
+    K_focus.key = key || '';
     const view = $('#view');
     for (const [re, fn] of routes) {
       const m = re.exec(path);
@@ -217,7 +204,7 @@
       if (out.after) out.after(view);
       if ((S.settings.ui || 'fr') === 'fr') frSpaces(view); // les autres langues passent par la traduction (js/i18n.js)
       a11y(view);
-      if (O.FOCUS) { const f = O.FOCUS; O.FOCUS = null; setTimeout(() => focusOn(view, f), 80); }
+      if (key) setTimeout(() => { if (K_focus.key === key) focusOn(view, key); }, 80);
       return;
     }
     go('#/today');
@@ -401,5 +388,5 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet().hidden) closeSheet(); });
   document.addEventListener('click', (e) => { if (e.target.id === 'sheetBack') closeSheet(); });
 
-  O.core = { S, save, esc, nb, ic, $, $$, clamp, route, go, render, applySettings, effectiveTheme, markVisit, streak, openSheet, closeSheet, toast, speak, safeJSON, sanitize, PALETTES, darkBase, modernize, buildNav, isFav, toggleFav, noteSheet, act, U };
+  O.core = { S, save, esc, nb, ic, $, $$, clamp, route, go, render, focus: K_focus, applySettings, effectiveTheme, markVisit, streak, openSheet, closeSheet, toast, speak, safeJSON, sanitize, PALETTES, darkBase, modernize, buildNav, isFav, toggleFav, noteSheet, act, U };
 })();

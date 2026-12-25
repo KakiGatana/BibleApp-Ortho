@@ -5,11 +5,11 @@
   const CATS = [['all', 'Tout'], ['foi', 'Contre la foi chrétienne'], ['orth', 'Contre l’Orthodoxie']];
   const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-  function entry(e) {
+  function entry(e, k) {
     const kinds = [...new Set(e.pts.map((p) => p[0]))];
     const text = e.q + '\n' + e.pts.map((p) => p[1]).join('\n');
     const hay = norm(e.q + ' ' + e.pts.map((p) => p[1]).join(' '));
-    return `<details class="card apo" data-cat="${e.cat}" data-kinds="${kinds.join('|')}" data-hay="${esc(hay)}">
+    return `<details class="card apo" data-k="${k}" data-cat="${e.cat}" data-kinds="${kinds.join('|')}" data-hay="${esc(hay)}">
       <summary><span class="apo-q">${esc(e.q)}</span><span class="apo-k">${kinds.map((k) => `<i class="apo-b k-${norm(k)}">${esc(k)}</i>`).join('')}</span></summary>
       <div class="apo-body">
         <ul class="apo-pts">${e.pts.map(([k, t]) => `<li><span class="apo-b k-${norm(k)}">${esc(k)}</span><p>${esc(t)}</p></li>`).join('')}</ul>
@@ -68,7 +68,7 @@
     let n = 0;
     const card = (e) => {
       n++;
-      return `<details class="card apo top-obj">
+      return `<details class="card apo top-obj" data-k="${list.indexOf(e)}">
         <summary><span class="apo-q"><span class="top-n">${n}</span> ${esc(e.q)}</span><span class="apo-k"><i class="apo-b lvl-${e.lvl}">${esc(L[e.lvl] || '')}</i></span></summary>
         <div class="apo-body">
           <p>${esc(e.a)}</p>

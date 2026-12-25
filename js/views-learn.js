@@ -48,7 +48,7 @@
       ${U.pageHead('Словарь', 'Glossaire', 'Les mots que l’on entend à l’église, en une ligne.')}
       <input type="search" class="search-in" id="glQ" placeholder="Chercher un mot (ex. narthex, tropaire)" aria-label="Chercher un mot" autocomplete="off">
       <p class="muted small" id="glN">${G.length} mots</p>
-      <dl class="gloss" id="glList">${G.map(([w, d]) => `<div class="gl-item" data-hay="${esc(norm(w + ' ' + d))}"><dt>${esc(w)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
+      <dl class="gloss" id="glList">${G.map(([w, d]) => `<div class="gl-item" data-k="${O.GLOSS.findIndex((g) => g[0] === w)}" data-hay="${esc(norm(w + ' ' + d))}"><dt>${esc(w)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
     </section>`;
     const after = () => {
       const q = document.getElementById('glQ'), items = [...document.querySelectorAll('#glList .gl-item')];
@@ -69,7 +69,7 @@
       ${U.pageHead('Различія', 'Distinctions théologiques', 'Des repères pour retrouver vite une idée : essence et énergies, ousia et hypostase, synergie, théosis…')}
       <input type="search" class="search-in" id="diQ" placeholder="Chercher (ex. Palamas, volonté, Filioque)" aria-label="Chercher" autocomplete="off">
       <p class="muted small" id="diN">${D.length} distinctions</p>
-      <div id="diList">${D.map((d) => `<details class="card apo" data-hay="${esc(norm(d.t + ' ' + d.def + ' ' + d.pts.join(' ') + ' ' + d.refs))}">
+      <div id="diList">${D.map((d, k) => `<details class="card apo" data-k="${k}" data-hay="${esc(norm(d.t + ' ' + d.def + ' ' + d.pts.join(' ') + ' ' + d.refs))}">
         <summary><span class="apo-q">${esc(d.t)}</span></summary>
         <div class="apo-body"><p>${esc(d.def)}</p>
           <ul class="apo-pts">${d.pts.map((p) => `<li><p>${esc(p)}</p></li>`).join('')}</ul>
@@ -94,12 +94,12 @@
       ${U.back('#/theology', 'Théologie')}
       ${U.pageHead('Соборы', 'Conciles et hérésies', 'Les sept conciles œcuméniques, quelques conciles locaux importants, et les principales hérésies avec la réponse de l’Église.')}
       <h2 class="more-h">Les sept conciles œcuméniques</h2>
-      <ol class="council-list">${O.COUNCILS.map((c) => `<li class="card council"><div class="council-y">${esc(c.y)}</div><div><b>${esc(c.n)}</b>
+      <ol class="council-list">${O.COUNCILS.map((c, k) => `<li class="card council" data-k="c${k}"><div class="council-y">${esc(c.y)}</div><div><b>${esc(c.n)}</b>
         <p><span class="muted small">Contre :</span> ${esc(c.who)}</p><p><span class="muted small">Décision :</span> ${esc(c.res)}</p><p class="muted small">${esc(c.note)}</p></div></li>`).join('')}</ol>
       <h2 class="more-h">Conciles et événements importants</h2>
-      <ul class="council-local">${O.COUNCILS_LOCAL.map((c) => `<li><span class="council-y">${esc(c.y)}</span><div><b>${esc(c.n)}</b><span class="muted small"> — ${esc(c.t)}</span></div></li>`).join('')}</ul>
+      <ul class="council-local">${O.COUNCILS_LOCAL.map((c, k) => `<li data-k="l${k}"><span class="council-y">${esc(c.y)}</span><div><b>${esc(c.n)}</b><span class="muted small"> — ${esc(c.t)}</span></div></li>`).join('')}</ul>
       <h2 class="more-h">Les principales hérésies</h2>
-      <div class="heresies">${O.HERESIES.map((h) => `<article class="card"><div class="card-k">${esc(h.n)}</div><p class="muted small">${esc(h.d)}</p><p>${esc(h.th)}</p><p><b>Réponse :</b> ${esc(h.rep)}</p></article>`).join('')}</div>
+      <div class="heresies">${O.HERESIES.map((h, k) => `<article class="card" data-k="h${k}"><div class="card-k">${esc(h.n)}</div><p class="muted small">${esc(h.d)}</p><p>${esc(h.th)}</p><p><b>Réponse :</b> ${esc(h.rep)}</p></article>`).join('')}</div>
       <p class="muted xs center">Les orthodoxes reconnaissent sept conciles œcuméniques. Les catholiques en comptent vingt et un. Les historiens discutent encore de certaines positions (Nestorius, Origène). Rédigé de mémoire : vérifie avant de citer.</p>
     </section>`;
     return { html, title: 'Conciles et hérésies', nav: 'theology' };

@@ -27,6 +27,8 @@
     ['Fin de l’office', 'Le congé et l’antidoron', `Le prêtre congédie l’assemblée. On vénère la croix et on reçoit l’antidoron : du pain bénit, mais non consacré, que tout le monde peut recevoir, y compris les catéchumènes et les visiteurs.`, [['Allons en paix.', ''], ['Au nom du Seigneur.', '']], `Va vénérer la croix, reçois l’antidoron avec la main droite posée sur la gauche, et salue le prêtre. Beaucoup de paroisses ont ensuite un temps de rencontre : reste, c’est précieux.`]
   ];
 
+  O.LITURGY = STEPS;
+
   const noteTxt = `Ce déroulé suit la Divine Liturgie de saint Jean Chrysostome, célébrée la plupart des dimanches. L’ordre exact, les textes chantés et les usages (se signer, s’asseoir) varient selon la paroisse, la langue et la fête. La liturgie de saint Basile (quelques fois par an) a d’autres prières. Observe ce que fait l’assemblée, et n’hésite pas à poser la question au prêtre.`;
 
   function view() {
@@ -38,7 +40,7 @@
         <span id="litPos">Étape ${cur + 1} / ${STEPS.length}</span>
         <button class="btn small" data-act="lit-next" aria-label="Étape suivante">›</button></div>
       <ol class="lit-steps">${STEPS.map(([part, t, what, say, doit], i) => `
-        <li class="lit-step ${i === cur ? 'cur' : ''}" data-i="${i}">
+        <li data-k="${i}" class="lit-step ${i === cur ? 'cur' : ''}" data-i="${i}">
           <details ${i === cur ? 'open' : ''}><summary><span class="lit-n">${i + 1}</span><span><i class="lit-part">${esc(part)}</i><b>${esc(t)}</b></span></summary>
             <div class="lit-body">
               <p>${esc(what)}</p>
@@ -47,7 +49,7 @@
               <div class="row"><button class="btn small ghost" data-act="lit-here" data-i="${i}">Je suis ici</button>${O.askBtn ? O.askBtn(t, 'Divine Liturgie, étape : ' + t + '. ' + what) : ''}</div>
             </div></details></li>`).join('')}</ol>
     </section>`;
-    return { html, title: 'La Divine Liturgie', nav: 'prayers', after: () => { const c = document.querySelector('.lit-step.cur'); if (c && S.liturgy.cur > 0) c.scrollIntoView({ block: 'center' }); } };
+    return { html, title: 'La Divine Liturgie', nav: 'prayers', after: () => { const c = document.querySelector('.lit-step.cur'); if (!K.focus.key && c && S.liturgy.cur > 0) c.scrollIntoView({ block: 'center' }); } };
   }
   route('/liturgy', view);
 

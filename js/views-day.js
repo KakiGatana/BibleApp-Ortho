@@ -153,7 +153,7 @@
         <article class="card card-leather">
           <div class="card-k">${info.saints.length > 1 ? 'Saints du jour' : 'Saint du jour'}</div>
           ${O.PIXEL ? O.PIXEL.dayIcons(info.items.map((i) => i.name).concat(info.saints.map((s) => s.name))) : ''}
-          <ul class="saint-list">${info.saints.map((s, ix) => `<li class="rank-${s.rank}">${O.iconThumb ? O.iconThumb('entry:' + info.nominal.md + ':' + ix, s.name) : ''}<div><b>${esc(s.name)}</b></div>${U.favBtn('s:' + info.nominal.md + ':' + s.name)}</li>`).join('') || '<li class="muted">Mémoire des saints du jour.</li>'}</ul>
+          <ul class="saint-list">${info.saints.map((s, ix) => `<li class="rank-${s.rank}" data-k="s${ix}">${O.iconThumb ? O.iconThumb('entry:' + info.nominal.md + ':' + ix, s.name) : ''}<div><b>${esc(s.name)}</b></div>${U.favBtn('s:' + info.nominal.md + ':' + s.name)}</li>`).join('') || '<li class="muted">Mémoire des saints du jour.</li>'}</ul>
           ${info.life ? `<details class="life"><summary>Un peu d’histoire</summary><p>${info.life}</p><p class="muted xs">Résumés brefs d’après la tradition et l’histoire ; les récits légendaires sont signalés. Pour les détails, voir le synaxaire.</p></details>` : ''}
         </article>
       </div>
@@ -176,6 +176,31 @@
     </section>`;
     return { html, title: isToday ? 'Aujourd’hui' : C.longDate(date), nav: 'today' };
   }
+  /* ---------- vue : un verset ---------- */
+  const NT_AB = { 'Hé': 'He', 'Ép': 'Ep' };
+  function chapterHref(ref) {
+    const m = /^([1-3]?)\s*([A-Za-zÀ-ÿ]+)\s+(\d+)/.exec(ref); if (!m) return '';
+    if (m[2] === 'Ps') return '#/read/ps/' + m[3];
+    const ab = m[1] + (NT_AB[m[2]] || m[2]), b = O.NT_CHAPTERS.find((x) => x[0] === ab);
+    return b && +m[3] <= b[2] ? '#/read/nt/' + ab + '/' + m[3] : '';
+  }
+  route('/verse/:i', (i) => {
+    const v = O.VERSES[+i];
+    if (!v) return { html: '<section class="page"><p>Verset introuvable.</p></section>', title: 'Verset', nav: 'bible' };
+    const id = 'v:' + +i, h = chapterHref(v[0]);
+    const html = `<section class="page">
+      ${U.back('#/bible', 'Écritures')}
+      ${U.pageHead('Стихъ', esc(v[0]), 'Un des versets du jour.')}
+      <article class="card verse-card"><div class="card-k">Verset</div>
+        <blockquote class="verse"><p class="fr">${esc(v[1])}</p>${v[3] ? `<p class="cs rubric" data-act="speak" data-text="${esc(v[3])}">${esc(v[3])}</p>` : ''}<footer>${esc(v[0])}</footer></blockquote>
+        ${v[2] ? `<details class="meditation" open><summary>Méditation</summary><p>${esc(v[2])}</p></details>` : ''}
+        <div class="verse-actions">${U.tools({ id, text: `« ${v[1]} » — ${v[0]}`, cs: v[3], noteKey: id, noteLabel: v[0], share: `« ${v[1]} » — ${v[0]} (Blagovest)` })}</div>
+        ${S.notes[id] ? `<div class="note-preview">${ic('note', 'ic xs')} ${esc(S.notes[id])}</div>` : ''}
+      </article>
+      <p class="center">${h ? `<a class="btn small ghost" href="${h}">Lire tout le chapitre</a> ` : ''}${O.askBtn ? O.askBtn(v[0], v[1] + ' — ' + (v[2] || '')) : ''}</p>
+    </section>`;
+    return { html, title: v[0], nav: 'bible' };
+  });
   route('/today', () => dayView());
   route('/day/:iso', (iso) => dayView(iso));
   K.act['done-verse'] = (el) => {
@@ -349,6 +374,13 @@
     Object.keys(O.SAINTS).forEach((md) => O.SAINTS[md].forEach((s, ix) => { const p = C.parseSaint(s); arr.push({ md, ix, m: +md.slice(0, 2), d: +md.slice(3), name: p.name, rank: p.rank }); }));
     return (O._sIdx = arr);
   }
+  /* page du jour où l'on fête ce saint, dans l'année en cours (29 février : prochaine année bissextile) */
+  O.saintHref = (md, ix) => {
+    const [mm, dd] = md.split('-').map(Number);
+    let y = C.today().getUTCFullYear();
+    if (md === '02-29') while (new Date(Date.UTC(y, 1, 29)).getUTCMonth() !== 1) y++;
+    return '#/day/' + C.isoKey(C.civilFromNominal(y, mm, dd, S.settings.style)) + (ix >= 0 ? '/~s' + ix : '');
+  };
   function saintsList(q, month) {
     const nq = q.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     const items = saintsIndex().filter((s) => (month ? s.m === month : true) && (!nq || s.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(nq)));
@@ -357,7 +389,7 @@
     items.forEach((s) => {
       const key = s.md;
       if (key !== last) { if (last) out += '</ul>'; out += `<h3 class="day-h">${nomText(s.m, s.d)}</h3><ul class="saint-list">`; last = key; }
-      out += `<li class="rank-${s.rank}"><span class="dot"></span><div><b>${esc(s.name)}</b></div>${O.iconThumb ? O.iconThumb('entry:' + s.md + ':' + s.ix, s.name) : ''}</li>`;
+      out += `<li class="rank-${s.rank}"><span class="dot"></span><div><a href="${O.saintHref(s.md, s.ix)}"><b>${esc(s.name)}</b></a></div>${O.iconThumb ? O.iconThumb('entry:' + s.md + ':' + s.ix, s.name) : ''}</li>`;
     });
     return out + '</ul>';
   }

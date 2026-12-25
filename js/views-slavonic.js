@@ -106,7 +106,7 @@
   function vocabView() {
     const themes = ['Tous', ...Array.from(new Set(O.VOCAB.map((v) => v[4])))];
     const row = (v, i) => { const c = S.cards[i]; const st = !c ? 'new' : c.b >= 3 ? 'known' : 'learn';
-      return `<li class="v-row" data-t="${esc(v[4])}" data-s="${esc((v[0] + ' ' + v[1] + ' ' + v[2]).toLowerCase())}"><span class="st ${st}" title="${st === 'new' ? 'Nouveau' : st === 'known' ? 'Acquis' : 'En cours'}"></span><button class="cs v-cs" data-act="speak" data-text="${esc(v[0])}">${esc(v[0])}</button><span class="tr">${esc(v[1])}</span><span class="v-fr">${esc(v[2])}</span><span class="pos">${esc(v[3])}</span></li>`; };
+      return `<li class="v-row" data-k="${i}" data-t="${esc(v[4])}" data-s="${esc((v[0] + ' ' + v[1] + ' ' + v[2]).toLowerCase())}"><span class="st ${st}" title="${st === 'new' ? 'Nouveau' : st === 'known' ? 'Acquis' : 'En cours'}"></span><button class="cs v-cs" data-act="speak" data-text="${esc(v[0])}">${esc(v[0])}</button><span class="tr">${esc(v[1])}</span><span class="v-fr">${esc(v[2])}</span><span class="pos">${esc(v[3])}</span></li>`; };
     const html = `<section class="page">
       ${U.back('#/slavonic', 'Slavon')}
       ${U.pageHead('Словарь', 'Vocabulaire', `${O.VOCAB.length} mots essentiels pour suivre les offices. Touche un mot pour l’écouter.`)}
