@@ -1,5 +1,5 @@
 /* Service worker : fonctionnement hors ligne (réseau d'abord, cache en secours) + notifications */
-const VERSION = 'blagovest-v98';
+const VERSION = 'blagovest-v99';
 const DATA_CACHE = 'blagovest-data'; // écrit par js/notifications.js, à ne jamais purger
 const BIBLE_CACHE = 'blagovest-bible-1'; // textes bibliques (bible/*.json) : gardés d'une version à l'autre. Si un texte est corrigé un jour, passer à « -2 » : l'ancien cache sera supprimé.
 const ASK_CACHE = 'blagovest-ask'; // réponses de l'assistant arrivées pendant que l'appli était fermée (nettoyées après usage)
@@ -25,15 +25,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Polices Google : stale-while-revalidate
-  if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
-    e.respondWith(caches.open(VERSION).then(async (c) => {
-      const hit = await c.match(req);
-      const net = fetch(req).then((r) => { c.put(req, r.clone()); return r; }).catch(() => hit);
-      return hit || net;
-    }));
-    return;
-  }
+  // autres sites (polices Google comprises) : le navigateur s'en charge ; la CSP interdit au service worker de les appeler
   if (url.origin !== location.origin) return;
   // textes bibliques : d'abord le cache, sinon réseau puis mémorisation
   if (/\/bible\/[^/]+\.json$/.test(url.pathname)) {
